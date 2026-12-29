@@ -92,8 +92,16 @@ fn wire_issue(e: &wire::ReaderError) -> Issue {
         "archive"
     };
     let caps: &[CapabilityKey] = match key {
-        "damages" => &[CapabilityKey::Damage, CapabilityKey::Utility, CapabilityKey::Stats],
-        "playerEconomies" => &[CapabilityKey::Economy, CapabilityKey::Equipment, CapabilityKey::Stats],
+        "damages" => &[
+            CapabilityKey::Damage,
+            CapabilityKey::Utility,
+            CapabilityKey::Stats,
+        ],
+        "playerEconomies" => &[
+            CapabilityKey::Economy,
+            CapabilityKey::Equipment,
+            CapabilityKey::Stats,
+        ],
         "playerStats" => &[CapabilityKey::Stats],
         "blinds" | "grenades" => &[CapabilityKey::Utility, CapabilityKey::Stats],
         "bombs" => &[CapabilityKey::Objectives, CapabilityKey::Stats],
@@ -275,7 +283,9 @@ pub fn analyze_zip_with_rules(
     }
     // The pure combat entrypoint deliberately reports that full was not
     // evaluated. This path actually attempts full; replace that placeholder.
-    report.issues.retain(|i| i.code != IssueCode::FullNotEvaluated);
+    report
+        .issues
+        .retain(|i| i.code != IssueCode::FullNotEvaluated);
 
     // The same selective reader and original combat rows are reused. All seven
     // remaining streams are attempted once, even when one fails, to preserve
@@ -301,9 +311,22 @@ pub fn analyze_zip_with_rules(
     let clutches = read!(read_clutches);
     report.streams = streams(&package);
     let (
-        Some(damages), Some(player_economies), Some(player_stats),
-        Some(blinds), Some(bombs), Some(grenades), Some(clutches),
-    ) = (damages, player_economies, player_stats, blinds, bombs, grenades, clutches)
+        Some(damages),
+        Some(player_economies),
+        Some(player_stats),
+        Some(blinds),
+        Some(bombs),
+        Some(grenades),
+        Some(clutches),
+    ) = (
+        damages,
+        player_economies,
+        player_stats,
+        blinds,
+        bombs,
+        grenades,
+        clutches,
+    )
     else {
         full_failure(&mut report, errors);
         return AnalysisResult::Partial { report, combat };
@@ -334,14 +357,22 @@ pub fn analyze_zip_with_rules(
             built_in = match crate::rules::built_in_rules() {
                 Ok(r) => r,
                 Err(_) => {
-                    full_failure(&mut report, vec![Issue {
-                        code: IssueCode::FullObservationInvalid,
-                        severity: Severity::Error,
-                        path: "gameData".into(),
-                        refs: vec![],
-                        capabilities: vec![CapabilityKey::Utility, CapabilityKey::Equipment, CapabilityKey::Weapons, CapabilityKey::Stats],
-                        next_action: "Provide the pinned versioned Game Data rules.",
-                    }]);
+                    full_failure(
+                        &mut report,
+                        vec![Issue {
+                            code: IssueCode::FullObservationInvalid,
+                            severity: Severity::Error,
+                            path: "gameData".into(),
+                            refs: vec![],
+                            capabilities: vec![
+                                CapabilityKey::Utility,
+                                CapabilityKey::Equipment,
+                                CapabilityKey::Weapons,
+                                CapabilityKey::Stats,
+                            ],
+                            next_action: "Provide the pinned versioned Game Data rules.",
+                        }],
+                    );
                     return AnalysisResult::Partial { report, combat };
                 }
             };
@@ -350,15 +381,28 @@ pub fn analyze_zip_with_rules(
     };
     let derived = crate::full::derive_full(&combat, &full, rules);
     for capability in derived.capabilities {
-        if let Some(old) = report.quality.capabilities.iter_mut().find(|c| c.key == capability.key) {
+        if let Some(old) = report
+            .quality
+            .capabilities
+            .iter_mut()
+            .find(|c| c.key == capability.key)
+        {
             *old = capability;
         }
     }
     report.issues.extend(derived.issues);
     match derived.facts {
-        Some(facts) => AnalysisResult::Ok { report, facts: Box::new(facts) },
+        Some(facts) => AnalysisResult::Ok {
+            report,
+            facts: Box::new(facts),
+        },
         None => {
-            if let Some(stats) = report.quality.capabilities.iter_mut().find(|c| c.key == CapabilityKey::Stats) {
+            if let Some(stats) = report
+                .quality
+                .capabilities
+                .iter_mut()
+                .find(|c| c.key == CapabilityKey::Stats)
+            {
                 stats.state = CapabilityState::Missing;
                 stats.reason = "full_facts_unavailable";
                 stats.samples = 0;
@@ -373,7 +417,9 @@ fn full_failure(report: &mut Report, errors: Vec<Issue>) {
     // Unchecked noncombat capabilities remain unavailable. Preserve trusted
     // combat and identify only the capabilities actually affected by each error.
     for cap in &mut report.quality.capabilities {
-        if cap.key == CapabilityKey::Combat { continue; }
+        if cap.key == CapabilityKey::Combat {
+            continue;
+        }
         cap.state = CapabilityState::Missing;
         cap.reason = if errors.iter().any(|e| e.capabilities.contains(&cap.key)) {
             "invalid_observation"

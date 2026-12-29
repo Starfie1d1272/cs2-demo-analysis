@@ -28,7 +28,10 @@ fn noncombat_decode_failure_preserves_only_verified_combat() {
     let bytes = std::fs::read(std::env::var_os("DAK_PUBLIC_FIXTURE").expect("public fixture path"))
         .expect("public fixture readable");
     let baseline = reader::analyze_zip(&bytes, Request::Combat);
-    let AnalysisResult::Partial { combat: expected, .. } = baseline else {
+    let AnalysisResult::Partial {
+        combat: expected, ..
+    } = baseline
+    else {
         panic!("public combat baseline untrusted")
     };
     let corrupt = |stream: &str| {
@@ -38,9 +41,14 @@ fn noncombat_decode_failure_preserves_only_verified_combat() {
         let mut target = zip::ZipWriter::new(Cursor::new(Vec::new()));
         for i in 0..source.len() {
             let mut entry = source.by_index(i).unwrap();
-            if entry.is_dir() { continue; }
-            target.start_file(entry.name(), zip::write::SimpleFileOptions::default()).unwrap();
-            if entry.name() == manifest.files[stream] {
+            if entry.is_dir() {
+                continue;
+            }
+            let name = entry.name().unwrap().into_owned();
+            target
+                .start_file(&name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            if name == manifest.files[stream] {
                 target.write_all(b"{ malformed stream").unwrap();
             } else {
                 let mut content = Vec::new();
@@ -51,16 +59,57 @@ fn noncombat_decode_failure_preserves_only_verified_combat() {
         target.finish().unwrap().into_inner()
     };
     let damaged = corrupt("damages");
-    let AnalysisResult::Partial { report, combat } = reader::analyze_zip(&damaged, Request::Full) else {
+    let AnalysisResult::Partial { report, combat } = reader::analyze_zip(&damaged, Request::Full)
+    else {
         panic!("noncombat failure must preserve trusted combat only")
     };
-    assert_eq!(*combat,*expected);
-    assert_eq!(report.streams.iter().find(|s|s.key==StreamKey::Damages).unwrap().state,StreamState::Failed);
-    assert_eq!(report.streams.iter().filter(|s|s.state==StreamState::Loaded).count(),10);
-    let damage=report.issues.iter().find(|i| i.code==IssueCode::StreamDecode).unwrap();
-    assert_eq!(damage.path,"damages");
+    assert_eq!(*combat, *expected);
+    assert_eq!(
+        report
+            .streams
+            .iter()
+            .find(|s| s.key == StreamKey::Damages)
+            .unwrap()
+            .state,
+        StreamState::Failed
+    );
+    assert_eq!(
+        report
+            .streams
+            .iter()
+            .filter(|s| s.state == StreamState::Loaded)
+            .count(),
+        10
+    );
+    let damage = report
+        .issues
+        .iter()
+        .find(|i| i.code == IssueCode::StreamDecode)
+        .unwrap();
+    assert_eq!(damage.path, "damages");
     assert!(!damage.capabilities.contains(&CapabilityKey::Combat));
-    assert_eq!(report.quality.capabilities.iter().find(|c| c.key==CapabilityKey::Combat).unwrap().state,CapabilityState::Available);
-    assert_eq!(report.quality.capabilities.iter().find(|c| c.key==CapabilityKey::Stats).unwrap().state,CapabilityState::Missing);
-    assert!(matches!(reader::analyze_zip(&corrupt("kills"),Request::Full),AnalysisResult::Blocked{..}));
+    assert_eq!(
+        report
+            .quality
+            .capabilities
+            .iter()
+            .find(|c| c.key == CapabilityKey::Combat)
+            .unwrap()
+            .state,
+        CapabilityState::Available
+    );
+    assert_eq!(
+        report
+            .quality
+            .capabilities
+            .iter()
+            .find(|c| c.key == CapabilityKey::Stats)
+            .unwrap()
+            .state,
+        CapabilityState::Missing
+    );
+    assert!(matches!(
+        reader::analyze_zip(&corrupt("kills"), Request::Full),
+        AnalysisResult::Blocked { .. }
+    ));
 }

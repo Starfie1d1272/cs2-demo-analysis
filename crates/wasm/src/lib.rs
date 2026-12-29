@@ -1,5 +1,7 @@
 //! The only WebAssembly boundary: no separate facts or parsing algorithm.
-use cs2_demo_analysis::{AnalysisResult, StatsResponse, input::Request, parse_stats_identity, reader, to_stats};
+use cs2_demo_analysis::{
+    AnalysisResult, StatsResponse, input::Request, parse_stats_identity, reader, to_stats,
+};
 use wasm_bindgen::prelude::*;
 
 fn parse_request(request: &str) -> Result<Request, JsValue> {
@@ -12,8 +14,10 @@ fn parse_request(request: &str) -> Result<Request, JsValue> {
 
 #[wasm_bindgen]
 pub fn required_streams(request: &str) -> Result<String, JsValue> {
-    serde_json::to_string(cs2_demo_analysis::input::required_streams(parse_request(request)?))
-        .map_err(|_| JsValue::from_str("INTERNAL_ERROR"))
+    serde_json::to_string(cs2_demo_analysis::input::required_streams(parse_request(
+        request,
+    )?))
+    .map_err(|_| JsValue::from_str("INTERNAL_ERROR"))
 }
 
 /// Owns the trusted analyzed Rust value only, never the ZIP or reader.
@@ -25,8 +29,10 @@ pub struct AnalysisHandle {
 #[wasm_bindgen]
 impl AnalysisHandle {
     pub fn to_stats(&self, identity_json: &str) -> Result<String, JsValue> {
-        let result = parse_stats_identity(identity_json.as_bytes()).and_then(|identity| to_stats(&self.result, &identity));
-        serde_json::to_string(&StatsResponse::from(result)).map_err(|_| JsValue::from_str("INTERNAL_ERROR"))
+        let result = parse_stats_identity(identity_json.as_bytes())
+            .and_then(|identity| to_stats(&self.result, &identity));
+        serde_json::to_string(&StatsResponse::from(result))
+            .map_err(|_| JsValue::from_str("INTERNAL_ERROR"))
     }
 
     pub fn result_json(&self) -> Result<String, JsValue> {

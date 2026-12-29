@@ -223,7 +223,12 @@ pub fn validate_combat(input: &CombatInput) -> Vec<Issue> {
             vec![],
         );
     }
-    if input.players.len().checked_mul(input.rounds.len()).is_none_or(|n| n > MAX_PLAYER_ROUND_FACTS) {
+    if input
+        .players
+        .len()
+        .checked_mul(input.rounds.len())
+        .is_none_or(|n| n > MAX_PLAYER_ROUND_FACTS)
+    {
         push(IssueCode::InputLimit, "playerRounds".into(), vec![]);
     }
     let mut ids = HashSet::new();

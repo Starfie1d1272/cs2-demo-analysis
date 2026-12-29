@@ -123,7 +123,10 @@ pub fn to_stats(
 ) -> Result<stats::StatsProjection, stats::StatsError> {
     match result {
         AnalysisResult::Ok { report, facts } => stats::derive_stats(report, facts, identity),
-        _ => Err(stats::StatsError::new(stats::StatsErrorCode::UntrustedFullFacts, "quality")),
+        _ => Err(stats::StatsError::new(
+            stats::StatsErrorCode::UntrustedFullFacts,
+            "quality",
+        )),
     }
 }
 
@@ -147,8 +150,14 @@ pub enum StatsResponse {
 impl From<Result<stats::StatsProjection, stats::StatsError>> for StatsResponse {
     fn from(value: Result<stats::StatsProjection, stats::StatsError>) -> Self {
         match value {
-            Ok(projection) => Self::Success { ok: true, projection: Box::new(projection) },
-            Err(issue) => Self::Failure { ok: false, issues: vec![issue] },
+            Ok(projection) => Self::Success {
+                ok: true,
+                projection: Box::new(projection),
+            },
+            Err(issue) => Self::Failure {
+                ok: false,
+                issues: vec![issue],
+            },
         }
     }
 }

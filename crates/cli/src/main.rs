@@ -1,5 +1,10 @@
 use cs2_demo_analysis::{
-    ANALYSIS_VERSION, AnalysisResult, RESULT_SCHEMA, SEMANTIC_PROFILE, MAX_IDENTITY_BYTES, StatsResponse, input::Request, reader, parse_stats_identity, to_stats, stats::{StatsError,StatsErrorCode},
+    ANALYSIS_VERSION, AnalysisResult, MAX_IDENTITY_BYTES, RESULT_SCHEMA, SEMANTIC_PROFILE,
+    StatsResponse,
+    input::Request,
+    parse_stats_identity, reader,
+    stats::{StatsError, StatsErrorCode},
+    to_stats,
 };
 use serde::Serialize;
 use serde_json::json;
@@ -26,11 +31,12 @@ fn usage() -> ExitCode {
 fn read_bounded(path: &str, limit: u64) -> std::io::Result<Vec<u8>> {
     let file = File::open(path)?;
     let mut bytes = Vec::new();
-    file.take(limit + 1)
-        .read_to_end(&mut bytes)?;
+    file.take(limit + 1).read_to_end(&mut bytes)?;
     Ok(bytes)
 }
-fn read(path: &str) -> std::io::Result<Vec<u8>> { read_bounded(path,reader::max_archive_bytes()) }
+fn read(path: &str) -> std::io::Result<Vec<u8>> {
+    read_bounded(path, reader::max_archive_bytes())
+}
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let Some(args): Option<Vec<&str>> = args.iter().map(|arg| arg.to_str()).collect() else {
@@ -78,21 +84,30 @@ fn main() -> ExitCode {
             emit(&result, code)
         }
         ["stats", path, "--identity", identity_path, "--json"] => {
-            let identity=match read_bounded(identity_path, MAX_IDENTITY_BYTES as u64) {
-                Ok(bytes)=>parse_stats_identity(&bytes),
-                Err(_)=>Err(StatsError {code:StatsErrorCode::InvalidIdentity,path:"identity".into()}),
+            let identity = match read_bounded(identity_path, MAX_IDENTITY_BYTES as u64) {
+                Ok(bytes) => parse_stats_identity(&bytes),
+                Err(_) => Err(StatsError {
+                    code: StatsErrorCode::InvalidIdentity,
+                    path: "identity".into(),
+                }),
             };
-            let identity=match identity {
-                Ok(value)=>value,
-                Err(error)=>return emit(&StatsResponse::from(Err(error)),2),
+            let identity = match identity {
+                Ok(value) => value,
+                Err(error) => return emit(&StatsResponse::from(Err(error)), 2),
             };
-            let result=match read(path) {
-                Ok(bytes)=>reader::analyze_zip(&bytes,Request::Full),
-                Err(_)=>reader::unavailable(Request::Full),
+            let result = match read(path) {
+                Ok(bytes) => reader::analyze_zip(&bytes, Request::Full),
+                Err(_) => reader::unavailable(Request::Full),
             };
-            let projected=to_stats(&result,&identity);
-            let code=if projected.is_ok() {0} else if matches!(result,AnalysisResult::Blocked{..}) {2} else {3};
-            emit(&StatsResponse::from(projected),code)
+            let projected = to_stats(&result, &identity);
+            let code = if projected.is_ok() {
+                0
+            } else if matches!(result, AnalysisResult::Blocked { .. }) {
+                2
+            } else {
+                3
+            };
+            emit(&StatsResponse::from(projected), code)
         }
         _ => usage(),
     }

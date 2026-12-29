@@ -29,6 +29,7 @@ jobs:
           curl --fail --location --max-time 30 "$PUBLIC_FIXTURE" --output public.zip
           echo "$PUBLIC_SHA256  public.zip" | sha256sum -c -
           node docs/evidence/verify-combat.mjs ./target/debug/dak public.zip
+          node sdk/tests/verify-full-cli.mjs ./target/debug/dak public.zip
           DAK_PUBLIC_FIXTURE="$PWD/public.zip" cargo test -p cs2-demo-analysis --features reader --locked --test reader_contract -- --ignored
           ./target/debug/dak schema > /dev/null
           ./target/debug/dak version --json
