@@ -41,8 +41,8 @@ fn input(kills: Vec<KillObservation>) -> CombatInput {
         match_row: MatchObservation {
             map_name: "de_fixture".into(),
             tick_rate_hz: 64,
-            team_a_name: "A".into(),
-            team_b_name: "B".into(),
+            team_a_name: Some("A".into()),
+            team_b_name: Some("B".into()),
             team_a_score: 1,
             team_b_score: 0,
         },

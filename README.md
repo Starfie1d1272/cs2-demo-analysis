@@ -29,3 +29,26 @@ At this stage the public Rust API is the typed selected observation
 SDK integration await the upstream shared-reader commit. Development
 fixtures must be public or local-only; never check private demo files or raw
 private identities into Git.
+
+## Native and browser consumers
+
+```sh
+cargo build --release --locked -p dak-cli
+target/release/dak inspect map.zip --json
+target/release/dak analyze map.zip --request combat --json
+target/release/dak schema
+target/release/dak version --json
+```
+
+The native CLI returns one JSON value on stdout. Exit 0 means a successfully
+evaluated combat slice or manifest inspection; 2 indicates invalid/unreadable
+input or command arguments; 3 indicates the explicitly requested full slice is
+not yet available; 6 indicates output failure. Inspection does not inflate or
+validate the event streams. SHA-256 identifies exact ZIP bytes, and
+`declaredDemoSha256` is the manifest's declaration, not verified original DEM
+bytes. The report carries actual stream states and absent provenance when a
+ZIP cannot be opened; omitted streams are never interpreted as zero facts.
+
+The optional core `reader` feature pins the upstream CS2DF reader. Neither CLI
+nor WASM owns format parsing. See [thin SDK](sdk/README.md) for the provisional
+unpublished package; both entry points use `reader::analyze_zip`.

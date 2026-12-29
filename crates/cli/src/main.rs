@@ -1,0 +1,78 @@
+use cs2_demo_analysis::{
+    ANALYSIS_VERSION, AnalysisResult, RESULT_SCHEMA, SEMANTIC_PROFILE, input::Request, reader,
+};
+use serde::Serialize;
+use serde_json::json;
+use std::{
+    fs::File,
+    io::{Read, Write},
+    process::ExitCode,
+};
+
+fn emit<T: Serialize>(data: &T, code: u8) -> ExitCode {
+    let stdout = std::io::stdout();
+    let mut lock = stdout.lock();
+    if serde_json::to_writer(&mut lock, data).is_err() || lock.write_all(b"\n").is_err() {
+        return ExitCode::from(6);
+    }
+    ExitCode::from(code)
+}
+fn usage() -> ExitCode {
+    emit(
+        &json!({"resultSchema":"cs2dak-cli-error/1","code":"INVALID_ARGUMENT","usage":"dak inspect <zip> --json | dak analyze <zip> --request combat|full --json | dak schema | dak version --json"}),
+        2,
+    )
+}
+fn read(path: &str) -> std::io::Result<Vec<u8>> {
+    let file = File::open(path)?;
+    let mut bytes = Vec::new();
+    file.take(reader::max_archive_bytes() + 1)
+        .read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    match args.as_slice() {
+        ["version", "--json"] => emit(
+            &json!({"resultSchema":"cs2dak-version/1","version":ANALYSIS_VERSION,"analysisResultSchema":RESULT_SCHEMA,"semanticProfile":SEMANTIC_PROFILE}),
+            0,
+        ),
+        ["schema"] => {
+            let value: serde_json::Value = serde_json::from_str(include_str!(
+                "../../../contracts/combat-result-v1.schema.json"
+            ))
+            .expect("checked contract JSON");
+            emit(&value, 0)
+        }
+        ["inspect", path, "--json"] => match read(path) {
+            Ok(bytes) => {
+                let result = reader::inspect_zip(&bytes);
+                let code = u8::from(!result.issues.is_empty()) * 2;
+                emit(&result, code)
+            }
+            Err(_) => emit(
+                &json!({"resultSchema":"cs2dak-inspect/1","provenance":null,"mapName":null,"tickrate":null,"streams":[],"issues":[{"code":"INPUT_UNAVAILABLE","severity":"error","path":"archive","refs":[],"capabilities":["combat","stats"],"nextAction":"Verify that the ZIP is readable."}]}),
+                2,
+            ),
+        },
+        ["analyze", path, "--request", mode, "--json"] => {
+            let request = match *mode {
+                "combat" => Request::Combat,
+                "full" => Request::Full,
+                _ => return usage(),
+            };
+            let result = match read(path) {
+                Ok(bytes) => reader::analyze_zip(&bytes, request),
+                Err(_) => reader::unavailable(request),
+            };
+            let code = match result {
+                AnalysisResult::Blocked { .. } => 2,
+                _ if request == Request::Full => 3,
+                _ => 0,
+            };
+            emit(&result, code)
+        }
+        _ => usage(),
+    }
+}

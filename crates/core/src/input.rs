@@ -54,8 +54,8 @@ pub struct SourceProvenance {
 pub struct MatchObservation {
     pub map_name: String,
     pub tick_rate_hz: u32,
-    pub team_a_name: String,
-    pub team_b_name: String,
+    pub team_a_name: Option<String>,
+    pub team_b_name: Option<String>,
     pub team_a_score: u32,
     pub team_b_score: u32,
 }
@@ -172,5 +172,39 @@ pub const fn required_streams(request: Request) -> &'static [StreamKey] {
     match request {
         Request::Combat => COMBAT_STREAMS,
         Request::Full => FULL_STREAMS,
+    }
+}
+
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum StreamState {
+    Loaded,
+    Unloaded,
+    Missing,
+    Failed,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamObservation {
+    pub key: StreamKey,
+    pub state: StreamState,
+}
+
+impl StreamKey {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Match => "match",
+            Self::Players => "players",
+            Self::Rounds => "rounds",
+            Self::Kills => "kills",
+            Self::PlayerStats => "playerStats",
+            Self::PlayerEconomies => "playerEconomies",
+            Self::Damages => "damages",
+            Self::Blinds => "blinds",
+            Self::Bombs => "bombs",
+            Self::Grenades => "grenades",
+            Self::Clutches => "clutches",
+        }
     }
 }

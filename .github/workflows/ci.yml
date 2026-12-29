@@ -5,8 +5,11 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  PUBLIC_FIXTURE: https://raw.githubusercontent.com/Starfie1d1272/cs2-demo-analysis-kit/f5fd86c678f07d09bb6e51fa94da17323665b4ba/fixtures/input/sample-2026-05-17_de_ancient_Team_Spirit_13-10_Team_Falcons.zip
+  PUBLIC_SHA256: f08227f253fab13466e6f91c83cda5f7578d7313c7936519d6111b6767ae49be
 jobs:
-  core:
+  native:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -15,3 +18,31 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - run: cargo build -p dak-cli --locked
+      - name: External CLI against public fixture
+        run: |
+          curl --fail --location --max-time 30 "$PUBLIC_FIXTURE" --output public.zip
+          echo "$PUBLIC_SHA256  public.zip" | sha256sum -c -
+          node docs/evidence/verify-combat.mjs ./target/debug/dak public.zip
+          ./target/debug/dak schema > /dev/null
+          ./target/debug/dak version --json
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
+      - name: Build native and browser package
+        run: |
+          cargo build --locked -p dak-cli
+          cargo build --locked --release -p cs2dak-wasm --target wasm32-unknown-unknown
+          curl --fail --location --max-time 30 https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz --output bindgen.tar.gz
+          echo '9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  bindgen.tar.gz' | sha256sum -c -
+          tar xzf bindgen.tar.gz
+          ./wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen --target web --out-dir sdk/generated target/wasm32-unknown-unknown/release/cs2dak_wasm.wasm
+      - name: External Node and Chromium consumers
+        run: |
+          curl --fail --location --max-time 30 "$PUBLIC_FIXTURE" --output public.zip
+          echo "$PUBLIC_SHA256  public.zip" | sha256sum -c -
+          node sdk/verify-consumer.mjs ./target/debug/dak public.zip
+          node sdk/verify-browser.mjs "$(command -v google-chrome)" ./target/debug/dak public.zip
