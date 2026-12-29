@@ -6,7 +6,7 @@ revision `2026-11-23-build-26879581`, source file SHA-256 digests and the upstre
 snapshot content digest. Regenerate or verify from the exact Git object:
 
 ```sh
-python3 scripts/build-rules-snapshot.py --toolkit-repo ~/Dev/cs2-toolkit --check
+node scripts/build-rules-snapshot.mjs --toolkit-repo ~/Dev/cs2-toolkit --check
 ```
 
 For public SDK parity, extract `npm pack @cs2-toolkit/game-data@1.0.0` into a
