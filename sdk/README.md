@@ -11,8 +11,10 @@ cargo build -p cs2dak-wasm --release --locked --target wasm32-unknown-unknown
 wasm-bindgen --target web --out-dir sdk/generated target/wasm32-unknown-unknown/release/cs2dak_wasm.wasm
 ```
 
-Then consume the same package from Node (explicit WASM bytes) or browser (wasm URL
-or default generated relative URL). The package is not yet published.
+The package is not yet published. Node consumers pass explicit WASM bytes
+(ArrayBuffer or ArrayBufferView, including Buffer); browser consumers may pass
+a fetchable string or URL, or omit the argument for the generated relative URL.
+The public declaration does not require the DOM library in Node.
 
 ```js
 // Node ESM consumer; package imports are normal file/package imports.
@@ -26,3 +28,14 @@ console.log(result.status, result.quality);
 Only the combat slice is currently supported. `full` returns an explicit partial
 result with absent capabilities, never a full stats claim. Invalid ZIPs return
 blocked results.
+
+The committed strict consumer examples use TypeScript 6.0.3 with Node ES2022
+(no DOM library) and a separate browser ES2022 + DOM environment:
+
+```sh
+cd sdk
+corepack pnpm install --frozen-lockfile
+corepack pnpm typecheck
+```
+
+These are development-only dependencies, not SDK runtime dependencies.

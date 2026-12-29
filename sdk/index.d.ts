@@ -17,7 +17,7 @@ export interface PlayerRoundFact {
 export interface Report { resultSchema: 'cs2dak-analysis/1'; request: Request; analysisVersion: string; semanticProfile: string; provenance: SourceProvenance | null; streams: StreamObservation[]; quality: {capabilities: {key:string;state:'available'|'partial'|'missing';reason:string;samples:number;total:number}[]}; issues: Issue[]; }
 export type AnalysisResult = (Report & {status:'partial';combat:CombatFacts}) | (Report & {status:'blocked'});
 export interface Inspection {resultSchema:'cs2dak-inspect/1';provenance:SourceProvenance|null;mapName:string|null;tickrate:number|null;streams:StreamObservation[];issues:Issue[];}
-export function initialize(input?: BufferSource | WebAssembly.Module | URL | RequestInfo): Promise<void>;
+export function initialize(input?: ArrayBuffer | ArrayBufferView | string | URL): Promise<void>;
 export function analyze(bytes: Uint8Array, request?: Request): AnalysisResult;
 export function inspect(bytes: Uint8Array): Inspection;
 export type Team = 'teamA' | 'teamB';

@@ -31,8 +31,10 @@ fn read(path: &str) -> std::io::Result<Vec<u8>> {
     Ok(bytes)
 }
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    let Some(args): Option<Vec<&str>> = args.iter().map(|arg| arg.to_str()).collect() else {
+        return usage();
+    };
     match args.as_slice() {
         ["version", "--json"] => emit(
             &json!({"resultSchema":"cs2dak-version/1","version":ANALYSIS_VERSION,"analysisResultSchema":RESULT_SCHEMA,"semanticProfile":SEMANTIC_PROFILE}),

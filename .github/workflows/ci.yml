@@ -19,6 +19,11 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo build -p dak-cli --locked
+      - name: Strict Node and browser SDK declarations
+        working-directory: sdk
+        run: |
+          corepack pnpm install --frozen-lockfile
+          corepack pnpm typecheck
       - name: External CLI against public fixture
         run: |
           curl --fail --location --max-time 30 "$PUBLIC_FIXTURE" --output public.zip

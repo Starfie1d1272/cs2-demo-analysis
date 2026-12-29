@@ -6,3 +6,4 @@
 *.dem
 *.zip
 /sdk/generated/
+/sdk/node_modules/
