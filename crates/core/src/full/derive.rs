@@ -1,5 +1,21 @@
 //! Attribution and capability derivation from already-checked official source rows.
 use super::*;
+use crate::quality::MAX_SAFE_INTEGER;
+
+// A map-wide checked total bounds every nonnegative player/round/weapon
+// subset that is later exported as a JSON integer or consumed by Stats.
+fn accumulate_safe(total: &mut u64, value: u64) -> bool {
+    if let Some(next) = total.checked_add(value).filter(|n| *n <= MAX_SAFE_INTEGER) {
+        *total = next;
+        true
+    } else {
+        false
+    }
+}
+
+fn safe_observed(value: i64) -> bool {
+    u64::try_from(value).is_ok_and(|v| v <= MAX_SAFE_INTEGER)
+}
 
 fn reference(stream: StreamKey, index: usize, round: i64, tick: Option<i64>) -> SourceRef {
     SourceRef {
@@ -59,6 +75,7 @@ fn weapon_add(
     identity: WeaponIdentity,
     kill: &crate::facts::KillFact,
     source: &wire::KillRow,
+    penetrated_objects: u64,
 ) {
     target.raw_aliases.insert(identity);
     target.evidence_refs.push(kill.reference);
@@ -68,7 +85,7 @@ fn weapon_add(
     target.counts.no_scope_kills += u32::from(source.no_scope);
     target.counts.through_smoke_kills += u32::from(source.through_smoke);
     target.counts.wallbang_kills += u32::from(source.penetrated_objects > 0);
-    target.counts.penetrated_objects += u64::try_from(source.penetrated_objects).unwrap_or(0);
+    target.counts.penetrated_objects += penetrated_objects;
 }
 
 fn weapon_row(player_index: usize, weapon: String) -> PlayerWeaponFact {
@@ -184,6 +201,7 @@ pub fn derive_full(
     let mut weapon_known = 0;
     let mut rich_known = 0;
     let mut enemy_kills = 0;
+    let mut total_penetrated_objects = 0;
     let mut alive = [0usize; 2];
     for p in &combat.players {
         alive[p.team.index()] += 1;
@@ -196,6 +214,24 @@ pub fn derive_full(
         let r = k.reference;
         let Some(source) = streams.core.kills.get(r.index) else {
             issues.push(bad_ref(r, CapabilityKey::RichKills));
+            continue;
+        };
+        let Some(penetrated_objects) = u64::try_from(source.penetrated_objects)
+            .ok()
+            .filter(|n| accumulate_safe(&mut total_penetrated_objects, *n))
+        else {
+            issues.push(issue(
+                IssueCode::FullObservationInvalid,
+                Severity::Error,
+                format!("kills[{}].penetratedObjects", r.index),
+                vec![r],
+                &[
+                    CapabilityKey::Weapons,
+                    CapabilityKey::RichKills,
+                    CapabilityKey::Stats,
+                ],
+                "Verify that the observed numbers and map totals fit safe JSON integers.",
+            ));
             continue;
         };
         let Some(victim_cell) = cell(i64::from(r.round_seq), k.victim_index) else {
@@ -279,6 +315,7 @@ pub fn derive_full(
             identity.clone(),
             k,
             source,
+            penetrated_objects,
         );
         weapon_add(
             round_weapon_rows
@@ -287,6 +324,7 @@ pub fn derive_full(
             identity,
             k,
             source,
+            penetrated_objects,
         );
         man_states.push(ManStateFact {
             reference: r,
@@ -314,6 +352,7 @@ pub fn derive_full(
     }
 
     let mut enemy_damages = 0;
+    let mut total_enemy_damage = 0;
     for (index, d) in streams.core.damages.iter().enumerate() {
         let r = reference(StreamKey::Damages, index, d.round_number, Some(d.tick));
         let Some(p) = d.attacker_index else { continue };
@@ -331,6 +370,21 @@ pub fn derive_full(
             issues.push(bad_ref(r, CapabilityKey::Damage));
             continue;
         };
+        if !accumulate_safe(&mut total_enemy_damage, hp) {
+            issues.push(issue(
+                IssueCode::FullObservationInvalid,
+                Severity::Error,
+                format!("damages[{index}].healthDamage"),
+                vec![r],
+                &[
+                    CapabilityKey::Damage,
+                    CapabilityKey::Utility,
+                    CapabilityKey::Stats,
+                ],
+                "Verify that the observed numbers and map totals fit safe JSON integers.",
+            ));
+            continue;
+        }
         enemy_damages += 1;
         let identity = rules.resolve(&d.weapon);
         if identity.alias_source.is_some() {
@@ -362,6 +416,25 @@ pub fn derive_full(
             issues.push(bad_ref(r, CapabilityKey::Equipment));
             continue;
         };
+        if ![e.start_money, e.money_spent, e.equipment_value]
+            .into_iter()
+            .all(safe_observed)
+            || !u64::try_from(e.grenade_count).is_ok_and(|n| n <= MAX_SAFE_INTEGER)
+        {
+            issues.push(issue(
+                IssueCode::FullObservationInvalid,
+                Severity::Error,
+                format!("playerEconomies[{index}]"),
+                vec![r],
+                &[
+                    CapabilityKey::Equipment,
+                    CapabilityKey::Economy,
+                    CapabilityKey::Stats,
+                ],
+                "Verify that observed inventory numbers fit safe JSON integers.",
+            ));
+            continue;
+        }
         let sample = EquipmentSample {
             start_money: e.start_money,
             money_spent: e.money_spent,
@@ -434,7 +507,7 @@ pub fn derive_full(
             issues.push(bad_ref(r, CapabilityKey::Utility));
             continue;
         };
-        if !b.duration_seconds.is_finite() || b.duration_seconds < 0.0 {
+        if !(0.0..=6.0).contains(&b.duration_seconds) {
             issues.push(bad_ref(r, CapabilityKey::Utility));
             continue;
         }

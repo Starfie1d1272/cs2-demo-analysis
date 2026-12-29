@@ -1,4 +1,3 @@
-
 use super::*;
 use crate::facts::derive_combat;
 use crate::input::{
@@ -450,6 +449,37 @@ fn contradictory_source_cannot_return_full_facts() {
                 .issues
                 .iter()
                 .any(|i| i.code == code && i.severity == Severity::Error)
+        );
+    }
+}
+
+#[test]
+fn unsafe_numeric_observations_never_emit_full_facts() {
+    use crate::quality::MAX_SAFE_INTEGER;
+    let (combat, mut wire) = fixture();
+    let half = (MAX_SAFE_INTEGER / 2 + 1) as i64;
+    // Individual rows fit the wire i64 and JS integer contract; their
+    // nonnegative map-wide sum does not. Reject rather than round or panic.
+    wire.core.kills[1].penetrated_objects = half;
+    wire.core.kills[2].penetrated_objects = half;
+    wire.core.damages[0].health_damage = half;
+    wire.core.damages[1].health_damage = half;
+    wire.core.player_economies[0].start_money = MAX_SAFE_INTEGER as i64 + 1;
+    let result = derive_full(&combat, &wire, &rules());
+    assert!(result.facts.is_none());
+    for (path, stream) in [
+        ("kills[2].penetratedObjects", StreamKey::Kills),
+        ("damages[1].healthDamage", StreamKey::Damages),
+        ("playerEconomies[0]", StreamKey::PlayerEconomies),
+    ] {
+        assert!(
+            result
+                .issues
+                .iter()
+                .any(|issue| issue.code == IssueCode::FullObservationInvalid
+                    && issue.severity == Severity::Error
+                    && issue.path == path
+                    && issue.refs.iter().any(|r| r.stream == stream))
         );
     }
 }

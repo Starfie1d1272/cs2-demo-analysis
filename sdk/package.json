@@ -24,7 +24,8 @@
   },
   "devDependencies": {
     "@types/node": "26.1.2",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "ajv": "8.20.0"
   },
   "dependencies": {
     "@cs2-toolkit/stats": "1.0.0"

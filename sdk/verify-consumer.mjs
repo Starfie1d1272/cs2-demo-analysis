@@ -6,24 +6,29 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { initialize, analyze, analyzeSession, inspect, requiredStreams } from './index.js';
 import { collectRoundStats, collectPerformanceProjection } from '@cs2-toolkit/stats';
+import Ajv2020 from 'ajv/dist/2020.js';
 const [cli, fixture] = process.argv.slice(2);
 if (!cli || !fixture) throw new Error('usage: node sdk/verify-consumer.mjs <dak> <fixture>');
 await initialize(readFileSync(new URL('./generated/cs2dak_wasm_bg.wasm',import.meta.url)));
 const bytes = readFileSync(fixture);
+const schema=JSON.parse(readFileSync(new URL('../contracts/analysis-result-v1.schema.json',import.meta.url)));
+const validate=new Ajv2020({strict:true}).compile(schema);
+const contract=result=>{if(!validate(result)) throw Error('analysis schema mismatch: '+JSON.stringify(validate.errors));return result;};
 const native = (args, expectedExit=0) => {
   const r=spawnSync(cli,args,{encoding:'utf8',maxBuffer:64*1024*1024});
   assert.equal(r.status,expectedExit);
   return JSON.parse(r.stdout);
 };
+assert.deepEqual(native(['schema']),schema);
 assert.equal(requiredStreams('combat').length,4);
 assert.equal(requiredStreams('full').length,11);
 assert.deepEqual(inspect(bytes),native(['inspect',fixture,'--json']));
-assert.deepEqual(analyze(bytes,'combat'),native(['analyze',fixture,'--request','combat','--json']));
-const full=analyze(bytes,'full');
+assert.deepEqual(contract(analyze(bytes,'combat')),native(['analyze',fixture,'--request','combat','--json']));
+const full=contract(analyze(bytes,'full'));
 assert.equal(full.status,'ok');
 assert.deepEqual(full,native(['analyze',fixture,'--request','full','--json']));
 assert.equal(full.streams.filter(x=>x.state==='loaded').length,11);
-assert.equal(analyze(new Uint8Array([1,2,3])).status,'blocked');
+assert.equal(contract(analyze(new Uint8Array([1,2,3]))).status,'blocked');
 
 const identity={
   mapKey:'observation:map',matchKey:'observation:match',
@@ -50,7 +55,10 @@ try {
   const rebound=session.toStats({...identity,mapKey:'observation:other-map'});
   assert.equal(rebound.ok,true);
   assert.equal(rebound.performance.mapKey,'observation:other-map');
-  const invalid=session.toStats({...identity,playerEntityKeys:{}});
+  const invalidIdentity={...identity,playerEntityKeys:{}};
+  const invalid=session.toStats(invalidIdentity);
+  writeFileSync(identityFile,JSON.stringify(invalidIdentity));
+  assert.deepEqual(native(['stats',fixture,'--identity',identityFile,'--json'],2),invalid);
   assert.equal(invalid.ok,false);
   assert.equal(invalid.issues[0].code,'INVALID_IDENTITY');
 } finally {

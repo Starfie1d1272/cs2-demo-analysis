@@ -102,7 +102,11 @@ fn main() -> ExitCode {
             let projected = to_stats(&result, &identity);
             let code = if projected.is_ok() {
                 0
-            } else if matches!(result, AnalysisResult::Blocked { .. }) {
+            } else if matches!(result, AnalysisResult::Blocked { .. })
+                || projected
+                    .as_ref()
+                    .is_err_and(|e| e.code == StatsErrorCode::InvalidIdentity)
+            {
                 2
             } else {
                 3
