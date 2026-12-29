@@ -2,6 +2,8 @@
 pub mod facts;
 pub mod input;
 pub mod quality;
+#[cfg(feature = "reader")]
+pub mod reader;
 
 use facts::CombatFacts;
 use input::{CombatInput, Request, SourceProvenance};
@@ -19,7 +21,8 @@ pub struct Report {
     pub request: Request,
     pub analysis_version: &'static str,
     pub semantic_profile: &'static str,
-    pub provenance: SourceProvenance,
+    pub provenance: Option<SourceProvenance>,
+    pub streams: Vec<input::StreamObservation>,
     pub quality: Quality,
     pub issues: Vec<Issue>,
 }
@@ -48,7 +51,18 @@ pub fn analyze_combat(input: &CombatInput, request: Request) -> AnalysisResult {
         request,
         analysis_version: ANALYSIS_VERSION,
         semantic_profile: SEMANTIC_PROFILE,
-        provenance: input.source.clone(),
+        provenance: Some(input.source.clone()),
+        streams: input::FULL_STREAMS
+            .iter()
+            .map(|&key| input::StreamObservation {
+                key,
+                state: if input::COMBAT_STREAMS.contains(&key) {
+                    input::StreamState::Loaded
+                } else {
+                    input::StreamState::Unloaded
+                },
+            })
+            .collect(),
         quality: quality::combat_quality(input, trusted, request == Request::Full),
         issues: Vec::new(),
     };

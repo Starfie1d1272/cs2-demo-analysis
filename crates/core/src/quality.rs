@@ -47,6 +47,9 @@ pub enum IssueCode {
     SourceTradeFlagMismatch,
     FullNotEvaluated,
     InputUnavailable,
+    InputLimit,
+    StreamMissing,
+    StreamInvalid,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
