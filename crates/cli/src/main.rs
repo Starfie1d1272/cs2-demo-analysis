@@ -1,5 +1,5 @@
 use cs2_demo_analysis::{
-    ANALYSIS_VERSION, AnalysisResult, RESULT_SCHEMA, SEMANTIC_PROFILE, input::Request, reader,
+    ANALYSIS_VERSION, AnalysisResult, RESULT_SCHEMA, SEMANTIC_PROFILE, MAX_IDENTITY_BYTES, StatsResponse, input::Request, reader, parse_stats_identity, to_stats, stats::{StatsError,StatsErrorCode},
 };
 use serde::Serialize;
 use serde_json::json;
@@ -19,17 +19,18 @@ fn emit<T: Serialize>(data: &T, code: u8) -> ExitCode {
 }
 fn usage() -> ExitCode {
     emit(
-        &json!({"resultSchema":"cs2dak-cli-error/1","code":"INVALID_ARGUMENT","usage":"dak inspect <zip> --json | dak analyze <zip> --request combat|full --json | dak schema | dak version --json"}),
+        &json!({"resultSchema":"cs2dak-cli-error/1","code":"INVALID_ARGUMENT","usage":"dak inspect <zip> --json | dak analyze <zip> --request combat|full --json | dak stats <zip> --identity <identity.json> --json | dak schema | dak version --json"}),
         2,
     )
 }
-fn read(path: &str) -> std::io::Result<Vec<u8>> {
+fn read_bounded(path: &str, limit: u64) -> std::io::Result<Vec<u8>> {
     let file = File::open(path)?;
     let mut bytes = Vec::new();
-    file.take(reader::max_archive_bytes() + 1)
+    file.take(limit + 1)
         .read_to_end(&mut bytes)?;
     Ok(bytes)
 }
+fn read(path: &str) -> std::io::Result<Vec<u8>> { read_bounded(path,reader::max_archive_bytes()) }
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let Some(args): Option<Vec<&str>> = args.iter().map(|arg| arg.to_str()).collect() else {
@@ -42,7 +43,7 @@ fn main() -> ExitCode {
         ),
         ["schema"] => {
             let value: serde_json::Value = serde_json::from_str(include_str!(
-                "../../../contracts/combat-result-v1.schema.json"
+                "../../../contracts/analysis-result-v1.schema.json"
             ))
             .expect("checked contract JSON");
             emit(&value, 0)
@@ -70,10 +71,28 @@ fn main() -> ExitCode {
             };
             let code = match result {
                 AnalysisResult::Blocked { .. } => 2,
+                AnalysisResult::Ok { .. } => 0,
                 _ if request == Request::Full => 3,
                 _ => 0,
             };
             emit(&result, code)
+        }
+        ["stats", path, "--identity", identity_path, "--json"] => {
+            let identity=match read_bounded(identity_path, MAX_IDENTITY_BYTES as u64) {
+                Ok(bytes)=>parse_stats_identity(&bytes),
+                Err(_)=>Err(StatsError {code:StatsErrorCode::InvalidIdentity,path:"identity".into()}),
+            };
+            let identity=match identity {
+                Ok(value)=>value,
+                Err(error)=>return emit(&StatsResponse::from(Err(error)),2),
+            };
+            let result=match read(path) {
+                Ok(bytes)=>reader::analyze_zip(&bytes,Request::Full),
+                Err(_)=>reader::unavailable(Request::Full),
+            };
+            let projected=to_stats(&result,&identity);
+            let code=if projected.is_ok() {0} else if matches!(result,AnalysisResult::Blocked{..}) {2} else {3};
+            emit(&StatsResponse::from(projected),code)
         }
         _ => usage(),
     }

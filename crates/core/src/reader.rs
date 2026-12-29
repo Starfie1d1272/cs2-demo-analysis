@@ -81,15 +81,28 @@ fn wire_issue(e: &wire::ReaderError) -> Issue {
         wire::Phase::Missing => IssueCode::StreamMissing,
         wire::Phase::Limit => IssueCode::InputLimit,
         wire::Phase::Archive => IssueCode::InputUnavailable,
-        _ => IssueCode::StreamInvalid,
+        wire::Phase::Read => IssueCode::StreamRead,
+        wire::Phase::Decode => IssueCode::StreamDecode,
+        wire::Phase::Validate => IssueCode::StreamValidation,
     };
     // Only controlled keys, never a path, raw row or host error.
-    let key = if FULL_STREAMS.iter().any(|k| k.as_str() == e.key) {
+    let key = if FULL_STREAMS.iter().any(|k| k.as_str() == e.key) || e.key == "manifest" {
         e.key.as_str()
     } else {
         "archive"
     };
-    Issue::error(code, key, vec![])
+    let caps: &[CapabilityKey] = match key {
+        "damages" => &[CapabilityKey::Damage, CapabilityKey::Utility, CapabilityKey::Stats],
+        "playerEconomies" => &[CapabilityKey::Economy, CapabilityKey::Equipment, CapabilityKey::Stats],
+        "playerStats" => &[CapabilityKey::Stats],
+        "blinds" | "grenades" => &[CapabilityKey::Utility, CapabilityKey::Stats],
+        "bombs" => &[CapabilityKey::Objectives, CapabilityKey::Stats],
+        "clutches" => &[CapabilityKey::Clutches, CapabilityKey::Stats],
+        _ => &[CapabilityKey::Combat, CapabilityKey::Stats],
+    };
+    let mut issue = Issue::error(code, key, vec![]);
+    issue.capabilities = caps.to_vec();
+    issue
 }
 
 fn blocked(
@@ -143,6 +156,9 @@ fn economy(v: wire::EconomyType) -> Economy {
     }
 }
 fn number<T: TryFrom<i64>>(v: i64, path: &str) -> Result<T, Issue> {
+    if v > MAX_SAFE_INTEGER as i64 {
+        return Err(Issue::error(IssueCode::StreamInvalid, path, vec![]));
+    }
     T::try_from(v).map_err(|_| Issue::error(IssueCode::StreamInvalid, path, vec![]))
 }
 
@@ -217,7 +233,18 @@ pub fn combat_input(
     })
 }
 
+/// Analyze once with the built-in versioned Game Data snapshot for full requests.
 pub fn analyze_zip(bytes: &[u8], request: Request) -> AnalysisResult {
+    analyze_zip_with_rules(bytes, request, None)
+}
+
+/// Callers may explicitly provide a versioned rules snapshot instead of the
+/// embedded default. Combat never evaluates rules or reads noncombat streams.
+pub fn analyze_zip_with_rules(
+    bytes: &[u8],
+    request: Request,
+    rules: Option<&crate::full::ResolvedRules>,
+) -> AnalysisResult {
     let mut package = match wire::DemoPackage::from_bytes(bytes, wire::ReadLimits::default()) {
         Ok(p) => p,
         Err(e) => return blocked(request, None, vec![], wire_issue(&e)),
@@ -234,13 +261,128 @@ pub fn analyze_zip(bytes: &[u8], request: Request) -> AnalysisResult {
         Ok(i) => i,
         Err(issue) => return blocked(request, Some(source), streams(&package), issue),
     };
-    let mut result = analyze_combat(&input, request);
-    match &mut result {
-        AnalysisResult::Partial { report, .. } | AnalysisResult::Blocked { report } => {
-            report.streams = streams(&package)
+    let (mut report, combat) = match analyze_combat(&input, request) {
+        AnalysisResult::Partial { report, combat } => (report, combat),
+        AnalysisResult::Blocked { mut report } => {
+            report.streams = streams(&package);
+            return AnalysisResult::Blocked { report };
+        }
+        AnalysisResult::Ok { .. } => unreachable!("combat never creates a full result"),
+    };
+    report.streams = streams(&package);
+    if request == Request::Combat {
+        return AnalysisResult::Partial { report, combat };
+    }
+    // The pure combat entrypoint deliberately reports that full was not
+    // evaluated. This path actually attempts full; replace that placeholder.
+    report.issues.retain(|i| i.code != IssueCode::FullNotEvaluated);
+
+    // The same selective reader and original combat rows are reused. All seven
+    // remaining streams are attempted once, even when one fails, to preserve
+    // actual per-stream observations under the reader's shared limits.
+    let mut errors = Vec::new();
+    macro_rules! read {
+        ($method:ident) => {
+            match package.$method() {
+                Ok(v) => Some(v),
+                Err(e) => {
+                    errors.push(wire_issue(&e));
+                    None
+                }
+            }
+        };
+    }
+    let damages = read!(read_damages);
+    let player_economies = read!(read_player_economies);
+    let player_stats = read!(read_player_stats);
+    let blinds = read!(read_blinds);
+    let bombs = read!(read_bombs);
+    let grenades = read!(read_grenades);
+    let clutches = read!(read_clutches);
+    report.streams = streams(&package);
+    let (
+        Some(damages), Some(player_economies), Some(player_stats),
+        Some(blinds), Some(bombs), Some(grenades), Some(clutches),
+    ) = (damages, player_economies, player_stats, blinds, bombs, grenades, clutches)
+    else {
+        full_failure(&mut report, errors);
+        return AnalysisResult::Partial { report, combat };
+    };
+    let full = wire::FullStreams {
+        core: wire::CoreStreams {
+            match_row: rows.match_row,
+            players: rows.players,
+            rounds: rows.rounds,
+            kills: rows.kills,
+            damages,
+            player_economies,
+        },
+        player_stats,
+        blinds,
+        bombs,
+        grenades,
+        clutches,
+    };
+    if let Err(e) = full.validate(package.manifest()) {
+        full_failure(&mut report, vec![wire_issue(&e)]);
+        return AnalysisResult::Partial { report, combat };
+    }
+    let built_in;
+    let rules = match rules {
+        Some(r) => r,
+        None => {
+            built_in = match crate::rules::built_in_rules() {
+                Ok(r) => r,
+                Err(_) => {
+                    full_failure(&mut report, vec![Issue {
+                        code: IssueCode::FullObservationInvalid,
+                        severity: Severity::Error,
+                        path: "gameData".into(),
+                        refs: vec![],
+                        capabilities: vec![CapabilityKey::Utility, CapabilityKey::Equipment, CapabilityKey::Weapons, CapabilityKey::Stats],
+                        next_action: "Provide the pinned versioned Game Data rules.",
+                    }]);
+                    return AnalysisResult::Partial { report, combat };
+                }
+            };
+            &built_in
+        }
+    };
+    let derived = crate::full::derive_full(&combat, &full, rules);
+    for capability in derived.capabilities {
+        if let Some(old) = report.quality.capabilities.iter_mut().find(|c| c.key == capability.key) {
+            *old = capability;
         }
     }
-    result
+    report.issues.extend(derived.issues);
+    match derived.facts {
+        Some(facts) => AnalysisResult::Ok { report, facts: Box::new(facts) },
+        None => {
+            if let Some(stats) = report.quality.capabilities.iter_mut().find(|c| c.key == CapabilityKey::Stats) {
+                stats.state = CapabilityState::Missing;
+                stats.reason = "full_facts_unavailable";
+                stats.samples = 0;
+            }
+            AnalysisResult::Partial { report, combat }
+        }
+    }
+}
+
+fn full_failure(report: &mut Report, errors: Vec<Issue>) {
+    // Loaded is a reader observation, not a claim of validated full facts.
+    // Unchecked noncombat capabilities remain unavailable. Preserve trusted
+    // combat and identify only the capabilities actually affected by each error.
+    for cap in &mut report.quality.capabilities {
+        if cap.key == CapabilityKey::Combat { continue; }
+        cap.state = CapabilityState::Missing;
+        cap.reason = if errors.iter().any(|e| e.capabilities.contains(&cap.key)) {
+            "invalid_observation"
+        } else {
+            "full_validation_incomplete"
+        };
+        cap.samples = 0;
+    }
+    report.issues.extend(errors);
 }
 
 #[derive(Debug, Serialize)]

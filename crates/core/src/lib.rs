@@ -1,9 +1,15 @@
 //! Independent, deterministic CS2 single-map analysis. No filesystem/network/UI.
 pub mod facts;
+#[cfg(feature = "reader")]
+pub mod full;
 pub mod input;
 pub mod quality;
 #[cfg(feature = "reader")]
 pub mod reader;
+#[cfg(feature = "reader")]
+pub mod rules;
+#[cfg(feature = "reader")]
+pub mod stats;
 
 use facts::CombatFacts;
 use input::{CombatInput, Request, SourceProvenance};
@@ -27,9 +33,15 @@ pub struct Report {
     pub issues: Vec<Issue>,
 }
 
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize)]
 #[serde(tag = "status", rename_all = "lowercase")]
 pub enum AnalysisResult {
+    #[cfg(feature = "reader")]
+    Ok {
+        #[serde(flatten)]
+        report: Report,
+        facts: Box<full::FullFacts>,
+    },
     Partial {
         #[serde(flatten)]
         report: Report,
@@ -84,5 +96,59 @@ pub fn analyze_combat(input: &CombatInput, request: Request) -> AnalysisResult {
     AnalysisResult::Partial {
         report,
         combat: Box::new(combat),
+    }
+}
+
+#[cfg(feature = "reader")]
+pub const MAX_IDENTITY_BYTES: usize = 1024 * 1024;
+
+/// Decode only the external identity, not the trusted facts. Both host
+/// boundaries use this same bounded, strict decoder.
+#[cfg(feature = "reader")]
+pub fn parse_stats_identity(bytes: &[u8]) -> Result<stats::StatsIdentity, stats::StatsError> {
+    use stats::{StatsError, StatsErrorCode};
+    if bytes.len() > MAX_IDENTITY_BYTES {
+        return Err(StatsError::new(StatsErrorCode::InvalidIdentity, "identity"));
+    }
+    serde_json::from_slice(bytes)
+        .map_err(|_| StatsError::new(StatsErrorCode::InvalidIdentity, "identity"))
+}
+
+/// Re-project a trusted full result with new caller-owned entity keys. Never
+/// accepts serialized facts, re-reads ZIPs, or promotes a partial analysis.
+#[cfg(feature = "reader")]
+pub fn to_stats(
+    result: &AnalysisResult,
+    identity: &stats::StatsIdentity,
+) -> Result<stats::StatsProjection, stats::StatsError> {
+    match result {
+        AnalysisResult::Ok { report, facts } => stats::derive_stats(report, facts, identity),
+        _ => Err(stats::StatsError::new(stats::StatsErrorCode::UntrustedFullFacts, "quality")),
+    }
+}
+
+/// Common serialized projection response for the native and WASM boundaries.
+#[cfg(feature = "reader")]
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum StatsResponse {
+    Success {
+        ok: bool,
+        #[serde(flatten)]
+        projection: Box<stats::StatsProjection>,
+    },
+    Failure {
+        ok: bool,
+        issues: Vec<stats::StatsError>,
+    },
+}
+
+#[cfg(feature = "reader")]
+impl From<Result<stats::StatsProjection, stats::StatsError>> for StatsResponse {
+    fn from(value: Result<stats::StatsProjection, stats::StatsError>) -> Self {
+        match value {
+            Ok(projection) => Self::Success { ok: true, projection: Box::new(projection) },
+            Err(issue) => Self::Failure { ok: false, issues: vec![issue] },
+        }
     }
 }

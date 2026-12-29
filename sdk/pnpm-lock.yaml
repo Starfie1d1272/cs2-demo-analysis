@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@cs2-toolkit/stats':
+        specifier: 1.0.0
+        version: 1.0.0
     devDependencies:
       '@types/node':
         specifier: 26.1.2
@@ -16,6 +20,10 @@ importers:
         version: 6.0.3
 
 packages:
+
+  '@cs2-toolkit/stats@1.0.0':
+    resolution: {integrity: sha512-C5OdmgptubziQlKcqgayKenENzBPuPZmHS+k4S+mWrwV3k0CPWIKjz8rgTbNnMJnKqNSGgVOfSKgsRv3YjwvoQ==}
+    engines: {node: '>=22.0.0'}
 
   '@types/node@26.1.2':
     resolution: {integrity: sha512-Vu4a5UFA9rIIFJ7rB/Vaafh9lrCQszopTCx6KjFboXTGQbPNasehVR5TEiithSDGyd1DEiUByggTZsg8jukeIg==}
@@ -29,6 +37,8 @@ packages:
     resolution: {integrity: sha512-j375ScV60dom+YkPFIfTLcOiPxkN/buHz5GobjLhixFuANaNs3C9l4GmrWqejgXWJ7BbJcFYpTEUkS1Ge8bpZQ==}
 
 snapshots:
+
+  '@cs2-toolkit/stats@1.0.0': {}
 
   '@types/node@26.1.2':
     dependencies:

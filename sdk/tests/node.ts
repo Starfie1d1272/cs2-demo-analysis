@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { initialize, analyze, inspect, type AnalysisResult } from '@cs2dak/analysis';
+import { initialize, analyze, analyzeSession, inspect, requiredStreams, type AnalysisResult, type StatsIdentity } from '@cs2dak/analysis';
+import { collectRoundStats, collectPerformanceProjection } from '@cs2-toolkit/stats';
 
 async function consume(): Promise<AnalysisResult> {
   const wasm = await readFile('cs2dak_wasm_bg.wasm');
@@ -10,11 +11,26 @@ async function consume(): Promise<AnalysisResult> {
   const inspection = inspect(source);
   const schema: 'cs2dak-inspect/1' = inspection.resultSchema;
   void schema;
+  requiredStreams('full');
   const result = analyze(source);
   if (result.status === 'partial') {
     const id: string = result.combat.players[0].steamId64;
     void id;
   }
+  const session=analyzeSession(source,'full');
+  try {
+    if(session.result.status==='ok') {
+      const identity:StatsIdentity={
+        mapKey:'map',matchKey:'match',teamEntityKeys:{teamA:'a',teamB:'b'},
+        playerEntityKeys:Object.fromEntries(session.result.facts.combat.players.map(p=>[p.steamId64,p.steamId64])),
+      };
+      const stats=session.toStats(identity);
+      if(stats.ok) {
+        collectRoundStats(stats.tournament.rounds);
+        collectPerformanceProjection(stats.performance);
+      }
+    }
+  } finally { session.dispose(); }
   return result;
 }
 

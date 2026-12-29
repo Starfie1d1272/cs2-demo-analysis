@@ -1,54 +1,48 @@
 # CS2 Demo Analysis
 
-Rust single-map analysis core and native `dak` CLI / thin WASM SDK.
+Rust single-map analysis core, native `dak` CLI and thin WASM SDK.
 Implementation follows SPEC-021. This private development repository has not
 published a package or installer.
 
-The first working slice is deterministic combat facts from selected CS2 Demo
-Format observations. It derives K/D/A, openings, trades, survival and KAST
-using the same Rust core. A combat result is partial by design; it must not be
-promoted as full map facts or submitted as formal Evidence.
+- `crates/core`: deterministic combat and full facts, quality, rules snapshot
+  and Toolkit Stats sufficient-fact projection.
+- The official shared CS2DF reader owns ZIP and typed wire decoding. Native CLI
+  and WASM call the same Rust analysis core, with separate installation
+  boundaries. No UI, upload, network service or alternate facts algorithm.
+- `sdk`: thin JS boundary and portable TypeScript declarations. Analysis
+  uses the embedded Rust/WASM core; Stats types come from the pinned public
+  Toolkit Stats package.
 
-- `crates/core`: analysis domain input, quality, facts and versioned result.
-- Native CLI and WASM adapters will consume the official shared Rust CS2DF
-  reader, and call this core. They are separate dependency/installation
-  boundaries; no UI, upload, network or second TS/Python algorithm.
-- Full utility/damage/economy and Toolkit Stats projection are separate next
-  implementation steps; do not calculate unknown observations as zero.
-
-See [contract](docs/contract.md).
+See [contract](docs/contract.md), [JSON Schema](contracts/analysis-result-v1.schema.json)
+and [SDK](sdk/README.md).
 
 ```sh
 cargo test --workspace --locked
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
-```
-
-At this stage the public Rust API is the typed selected observation
-`analyze_combat(&CombatInput, Request::Combat)`; file-level CLI and browser
-SDK integration await the upstream shared-reader commit. Development
-fixtures must be public or local-only; never check private demo files or raw
-private identities into Git.
-
-## Native and browser consumers
-
-```sh
 cargo build --release --locked -p dak-cli
 target/release/dak inspect map.zip --json
 target/release/dak analyze map.zip --request combat --json
+target/release/dak analyze map.zip --request full --json
+target/release/dak stats map.zip --identity identity.json --json
 target/release/dak schema
 target/release/dak version --json
 ```
 
-The native CLI returns one JSON value on stdout. Exit 0 means a successfully
-evaluated combat slice or manifest inspection; 2 indicates invalid/unreadable
-input or command arguments; 3 indicates the explicitly requested full slice is
-not yet available; 6 indicates output failure. Inspection does not inflate or
-validate the event streams. SHA-256 identifies exact ZIP bytes, and
-`declaredDemoSha256` is the manifest's declaration, not verified original DEM
-bytes. The report carries actual stream states and absent provenance when a
-ZIP cannot be opened; omitted streams are never interpreted as zero facts.
+Inspection observes the manifest and stream directory without inflating
+event streams. Combat reads four streams, returns independently useful partial
+facts and never promotes to formal complete statistics. Full reads eleven
+streams once, returns `ok` for validated complete facts, or preserves trusted
+combat only as `partial` when a noncombat prerequisite fails. Untrusted combat
+returns `blocked`. The Stats command accepts an explicit bounded identity
+mapping and only projects a trusted full Rust result; it does not accept
+caller-authored analysis JSON.
 
-The optional core `reader` feature pins the upstream CS2DF reader. Neither CLI
-nor WASM owns format parsing. See [thin SDK](sdk/README.md) for the provisional
-unpublished package; both entry points use `reader::analyze_zip`.
+The native CLI emits one JSON value on stdout. Exit 0 means successfully
+evaluated requested operation (including combat partial by design); 2
+indicates invalid/unreadable input or arguments; 3 means requested full facts
+or Stats eligibility is incomplete; 6 indicates output failure.
+
+SHA-256 identifies exact ZIP bytes. `declaredDemoSha256` is the manifest's
+declaration, not verified original DEM bytes. Fixtures must be public or
+local-only; private originals, raw identities and private paths stay outside Git.
