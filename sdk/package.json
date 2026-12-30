@@ -10,13 +10,16 @@
     },
     "./stats": {
       "types": "./stats.d.ts"
-    }
+    },
+    "./wasm": "./generated/cs2dak_wasm_bg.wasm"
   },
   "files": [
     "index.js",
     "index.d.ts",
-    "generated",
-    "stats.d.ts"
+    "stats.d.ts",
+    "generated/cs2dak_wasm.js",
+    "generated/cs2dak_wasm_bg.wasm",
+    "THIRD-PARTY-NOTICES.txt"
   ],
   "packageManager": "pnpm@11.20.0+sha512.9a6f330a95b66446ea088faf1521405a8a01f07fde7124cc9958dfed52d4bb436737e65b08f85f37b46fcba375092558ac51262b816844b22f63406ed166bfee",
   "scripts": {
@@ -29,5 +32,15 @@
   },
   "dependencies": {
     "@cs2-toolkit/stats": "1.0.0"
+  },
+  "description": "Single-map CS2 analysis using the shared Rust/WASM core",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Starfie1d1272/cs2-demo-analysis",
+    "directory": "sdk"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

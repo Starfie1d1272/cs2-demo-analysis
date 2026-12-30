@@ -4,14 +4,14 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { initialize, analyze, analyzeSession, inspect, requiredStreams } from './index.js';
+import { initialize, analyze, analyzeSession, inspect, requiredStreams } from '@cs2dak/analysis';
 import { collectRoundStats, collectPerformanceProjection } from '@cs2-toolkit/stats';
 import Ajv2020 from 'ajv/dist/2020.js';
-const [cli, fixture] = process.argv.slice(2);
+const [cli, fixture, schemaPath = new URL('../contracts/analysis-result-v1.schema.json', import.meta.url)] = process.argv.slice(2);
 if (!cli || !fixture) throw new Error('usage: node sdk/verify-consumer.mjs <dak> <fixture>');
-await initialize(readFileSync(new URL('./generated/cs2dak_wasm_bg.wasm',import.meta.url)));
+await initialize(readFileSync(new URL(import.meta.resolve('@cs2dak/analysis/wasm'))));
 const bytes = readFileSync(fixture);
-const schema=JSON.parse(readFileSync(new URL('../contracts/analysis-result-v1.schema.json',import.meta.url)));
+const schema=JSON.parse(readFileSync(schemaPath));
 const validate=new Ajv2020({strict:true}).compile(schema);
 const contract=result=>{if(!validate(result)) throw Error('analysis schema mismatch: '+JSON.stringify(validate.errors));return result;};
 const native = (args, expectedExit=0) => {

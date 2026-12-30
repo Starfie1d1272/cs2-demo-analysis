@@ -46,3 +46,5 @@ or Stats eligibility is incomplete; 6 indicates output failure.
 SHA-256 identifies exact ZIP bytes. `declaredDemoSha256` is the manifest's
 declaration, not verified original DEM bytes. Fixtures must be public or
 local-only; private originals, raw identities and private paths stay outside Git.
+
+See [Phase E candidate artifacts](docs/candidates.md) for the verified native and JavaScript packages.
