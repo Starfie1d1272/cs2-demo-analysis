@@ -21,12 +21,14 @@ on:
       - 'LICENSE'
       - 'README.md'
       - '.github/workflows/native-candidates.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 env:
   PUBLIC_FIXTURE: https://raw.githubusercontent.com/Starfie1d1272/cs2-demo-analysis-kit/f5fd86c678f07d09bb6e51fa94da17323665b4ba/fixtures/input/sample-2026-05-17_de_ancient_Team_Spirit_13-10_Team_Falcons.zip
 jobs:
   package:
+    if: github.event_name != 'workflow_dispatch' || (github.ref == 'refs/heads/main' && github.event.repository.default_branch == 'main')
     name: Candidate (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 3

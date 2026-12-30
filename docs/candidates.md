@@ -6,6 +6,14 @@ The analysis core still has no public release. Candidate builds let a consumer e
 - **JavaScript:** In the [CI workflow](https://github.com/Starfie1d1272/cs2-demo-analysis/actions/workflows/ci.yml), download the WASM candidate for the same commit. Install the included `.tgz` with `npm install /path/to/cs2dak-analysis-0.1.0.tgz`. It exports the typed JavaScript entry point, `./stats` types and the WASM asset at `@cs2dak/analysis/wasm`. The only installed runtime package is `@cs2-toolkit/stats@1.0.0`; the package test checks its locked integrity. The workflow installs the tarball outside the repository, type-checks Node and Web Worker consumers and compares public-fixture results with the native CLI in both Node and a real Chromium module worker.
 - **Rust source:** Use the exact candidate source commit and `cargo build --locked`. This is not a registry-installable crate yet. `cargo package -p cs2-demo-analysis --locked` rejects the Git-only dependency, and the crates.io index and package URL do not contain `cs2df-reader@6.2.0`. The lockfile pins reader commit `c63a00bdfd6b8f040728970ad22b9f2b1fa9523b`. Before making the Rust crate registry-installable, the maintainers need either an independently published, reviewed reader version or another approved packaging decision plus a clean external Cargo install. This workflow does not publish the reader, the crate or the npm SDK.
 
+If the current reviewed main commit lacks a native or SDK artifact, or its
+artifact expired, run the existing **CI** and **Native candidates** workflows
+manually from the default `main` branch, only for the missing or expired
+candidate. Manual runs on other refs execute no candidate jobs. Compare the
+run head SHA, source manifest and checksums before promotion; an artifact
+from a passing pull request is development evidence, not a trusted-main
+release artifact. Neither workflow publishes anything.
+
 For local reproduction, use the committed Cargo and pnpm lockfiles, Rust 1.101.0, Node 22+ and wasm-bindgen-cli 0.2.130. The workflow files contain the exact commands and public fixture revision. Artifacts expire after seven days. Checksums and sizes cover the artifact actually built; they are not a guarantee of byte-identical rebuilds across hosts.
 
 Still required before moving to Phase F/G: reconcile the legacy `/3` and independent facts / Stats V1 results; run the full same-machine performance, memory and size comparison; verify signing and upgrade behavior for release candidates. No registry publishing, production deployment or release is part of this candidate job.
