@@ -38,6 +38,9 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - run: rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
       - name: Build native and browser package
         run: |
@@ -47,12 +50,20 @@ jobs:
           echo '9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  bindgen.tar.gz' | sha256sum -c -
           tar xzf bindgen.tar.gz
           ./wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen --target web --out-dir sdk/generated target/wasm32-unknown-unknown/release/cs2dak_wasm.wasm
-      - name: Install declared SDK dependencies
-        working-directory: sdk
-        run: corepack pnpm install --frozen-lockfile
-      - name: External Node and Chromium consumers
+      - name: Pack and verify from an empty consumer directory
         run: |
+          mkdir "$RUNNER_TEMP/dak-sdk"
+          node scripts/candidate.mjs sdk wasm32-unknown-unknown "$RUNNER_TEMP/sdk-package"
+          npm pack "$RUNNER_TEMP/sdk-package" --ignore-scripts --pack-destination "$RUNNER_TEMP/dak-sdk"
           curl --fail --location --max-time 30 "$PUBLIC_FIXTURE" --output public.zip
           echo "$PUBLIC_SHA256  public.zip" | sha256sum -c -
-          node sdk/verify-consumer.mjs ./target/debug/dak public.zip
-          node sdk/verify-browser.mjs "$(command -v google-chrome)" ./target/debug/dak public.zip
+          node sdk/verify-package.mjs "$RUNNER_TEMP"/dak-sdk/*.tgz ./target/debug/dak public.zip "$(command -v google-chrome)"
+          git rev-parse HEAD > "$RUNNER_TEMP/dak-sdk/source-commit.txt"
+          cp Cargo.lock "$RUNNER_TEMP/dak-sdk/Cargo.lock"
+          (cd "$RUNNER_TEMP/dak-sdk" && sha256sum ./*.tgz Cargo.lock source-commit.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dak-sdk-candidate-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/dak-sdk
+          if-no-files-found: error
+          retention-days: 7

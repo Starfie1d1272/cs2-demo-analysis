@@ -19,13 +19,13 @@ Node consumers pass explicit WASM bytes (ArrayBuffer or ArrayBufferView,
 including Buffer); browser consumers may pass a fetchable string or URL,
 or omit the argument for the generated relative URL. The public declarations
 compile both under strict Node ES2022 without DOM and a separate browser
-ES2022 + DOM environment.
+ES2022 + WebWorker environment. The package also runs on the browser main thread.
 
 ```js
 import { initialize, analyze, analyzeSession } from '@cs2dak/analysis';
 import { collectRoundStats, collectPerformanceProjection } from '@cs2-toolkit/stats';
 import { readFile } from 'node:fs/promises';
-await initialize(await readFile('path/to/cs2dak_wasm_bg.wasm'));
+await initialize(await readFile(new URL(import.meta.resolve('@cs2dak/analysis/wasm'))));
 const bytes = await readFile('map.zip');
 const combat = analyze(bytes, 'combat'); // independent serializable partial result
 
