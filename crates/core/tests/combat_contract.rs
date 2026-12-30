@@ -225,3 +225,45 @@ fn full_request_cannot_masquerade_as_complete() {
     assert_eq!(json["status"], "partial");
     assert!(json.get("facts").is_none());
 }
+
+#[test]
+fn derived_cardinality_and_json_tick_limits_block_before_derivation() {
+    use cs2_demo_analysis::quality::MAX_SAFE_INTEGER;
+    let mut data = input(vec![]);
+    let template = data.rounds[0].clone();
+    data.players = (0..317)
+        .map(|i| PlayerObservation {
+            steam_id64: (76561198000000001u64 + i as u64).to_string(),
+            name: format!("fixture-{i}"),
+            team: if i % 2 == 0 { Team::A } else { Team::B },
+        })
+        .collect();
+    data.rounds = (0..316)
+        .map(|i| RoundObservation {
+            source_round_number: i + 1,
+            start_tick: u64::from(i) * 1000 + 1,
+            freeze_end_tick: u64::from(i) * 1000 + 50,
+            result_tick: u64::from(i) * 1000 + 1000,
+            team_a_score_before: i,
+            ..template.clone()
+        })
+        .collect();
+    data.match_row.team_a_score = 316;
+    let AnalysisResult::Blocked { report } = analyze_combat(&data, Request::Combat) else {
+        panic!("derived allocation limit ignored")
+    };
+    assert_eq!(report.issues.len(), 1);
+    assert_eq!(report.issues[0].code, IssueCode::InputLimit);
+
+    let mut data = input(vec![kill(MAX_SAFE_INTEGER + 1, Some(0), 2)]);
+    data.rounds[0].result_tick = MAX_SAFE_INTEGER + 1;
+    let AnalysisResult::Blocked { report } = analyze_combat(&data, Request::Combat) else {
+        panic!("unsafe JS integer accepted")
+    };
+    assert!(
+        report
+            .issues
+            .iter()
+            .any(|i| i.code == IssueCode::EventOutsideWindow)
+    );
+}

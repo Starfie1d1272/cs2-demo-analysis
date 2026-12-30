@@ -85,6 +85,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "zip",
 ]
 
 [[package]]
@@ -99,7 +100,7 @@ dependencies = [
 [[package]]
 name = "cs2df-reader"
 version = "6.2.0"
-source = "git+https://github.com/Starfie1d1272/cs2-demo-format?rev=d332cdc22c247b21dee0d2b82a6e3017a501e598#d332cdc22c247b21dee0d2b82a6e3017a501e598"
+source = "git+https://github.com/Starfie1d1272/cs2-demo-format?rev=c63a00bdfd6b8f040728970ad22b9f2b1fa9523b#c63a00bdfd6b8f040728970ad22b9f2b1fa9523b"
 dependencies = [
  "serde",
  "serde_json",

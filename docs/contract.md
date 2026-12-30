@@ -1,43 +1,72 @@
-# Single-map analysis contract (combat slice)
+# Single-map analysis contract
 
-Design authority: [SPEC-021 §4](https://github.com/Starfie1d1272/spec/blob/a395411/specs/SPEC-021-dak-single-map-facts-and-uploader.md).
-The core consumes a selected, validated CS2DF observation view. It never opens
-files, reads ZIP members, loads network resources, resolves website identities,
-or owns another demo format. The official CS2DF reader provides the typed wire
-rows; the local adapter will preserve source order and row indexes.
+Design authority: [SPEC-021 §4](https://github.com/Starfie1d1272/spec/blob/0b015af04c6b894aa4672c2189efe8d5d0c00b33/specs/SPEC-021-dak-single-map-facts-and-uploader.md).
+The core consumes validated typed CS2DF observations. The official Rust reader
+owns ZIP/wire decoding; the domain owns facts and projection. The core does not
+own filesystem paths, website identity lookup, credentials, or network services.
 
-- Request `combat`: match, players, rounds, kills.
-- Request `full`: those four plus playerStats, playerEconomies, damages, blinds,
-  bombs, grenades, clutches. The combat implementation cannot produce a full
-  result; it returns explicit partial capability and no formal full facts.
-- Structure `cs2dak-analysis/1`, combat facts `cs2dak-combat-facts/1`, analysis
-  version from Cargo, semantic profile `dak-stable/3`. These version axes
-  are independent of CS2DF format versions.
+| Request | Selected streams | Result |
+|---|---|---|
+| combat | match, players, rounds, kills | Partial combat facts, or blocked |
+| full | combat plus playerStats, playerEconomies, damages, blinds, bombs, grenades, clutches | Ok full facts; partial combat only when noncombat fails; blocked when combat untrusted |
+
+The strict official package open may reject a missing required entry before
+a model exists. Loaded means a typed read succeeded, not that cross-stream or
+domain validation succeeded. Failed streams retain precise read/decode status;
+unloaded indicates not requested; a legitimate loaded empty event array is not
+missing. Full capability quality may be available, partial or missing with
+actual coverage/reason. When the result is combat-only, all noncombat
+capabilities are unavailable to consumers even if their source streams loaded.
+A forward 3.x minor beyond 3.2 is explicitly warned and evaluated only for
+known combat facts; no full projection is produced. Warnings and capability differences do not alone
+establish official upload eligibility.
+
+`cs2dak-analysis/1` includes `cs2dak-combat-facts/1` and
+`cs2dak-full-facts/1`, analysis version, semantic profile `dak-stable/3` and
+the full facts' Game Data snapshot/revision. The complete JSON contract is
+[analysis-result-v1.schema.json](../contracts/analysis-result-v1.schema.json).
+Toolkit projection is separate, with independent adapter and Toolkit version.
 
 | Field | Unit / meaning |
 |---|---|
 | source index/player index | zero-based integer, original source order |
 | steamId64 | 17 digits as a string, never JS number |
-| sourceRoundNumber, roundSeq | 1-based continuous scoring round |
-| tick, startTick, freezeEndTick, resultTick | raw non-negative integers, tickrate Hz |
-| event window | nonfinal [freezeEndTick, nextRound.startTick); final inclusive resultTick |
-| K, D, A, trade, headshots | counts, canonical eligible events |
-| KAST | union of kill/assist/survival/traded death, with explicit reasons |
-| source hash | optional ZIP bytes SHA-256 from host; Demo hash from manifest is declaration only |
+| sourceRoundNumber, roundSeq | 1-based scoring round |
+| tick, startTick, freezeEndTick, resultTick | raw integer ticks, tickrate Hz |
+| ordinary event window | nonfinal [freezeEndTick, nextRound.startTick); final inclusive resultTick |
+| damage event window | nonfinal [startTick, nextRound.startTick); final inclusive resultTick |
+| K/D/A, trade, headshots, throw counts | event counts |
+| damage, HE/fire/utility | effective opponent HP; disjoint HE and fire mechanisms |
+| blind duration | seconds, finite |
+| startMoney, moneySpent, equipmentValue | observed in-game currency units |
+| KAST | union of kill/assist/survival/traded death, explicit reasons |
+| source hash | exact ZIP bytes SHA-256; Demo hash from manifest is declaration only |
+| derivation budget | at most 100,000 player-round facts, checked before allocation; ticks must be JavaScript-safe integers |
 
 Opening and trade references include original stream index, roundSeq and tick.
-Same tick uses source stream order, not an inferred physical order. Enemy kills
-alone receive offensive and opening credit. Every valid death contributes to
-death count, including world/self/team kills; only non-suicide player kills can
-credit their canonical assister. Most recent eligible teammate death is
-credited within inclusive 6 × tickrate; each prior death is counted once.
-Source trade flags are observations and divergences are reported, not used as
-the facts. No unrequested damage/utility/economy inference.
+Same tick uses source stream order. Enemy kills alone receive offensive and
+opening credit. Every valid death contributes to death count, including
+world/self/team kills; non-suicide player kills can credit their canonical
+assister. Most recent eligible teammate death within inclusive 6 × tickrate;
+each prior death counted once. Source trade flags are observations, not truth.
+The Game Data mapping distinguishes raw weapon spelling, stable statistical
+key, canonical item identity, alias source and HE/fire mechanism. Unknown
+aliases and absent observations have explicit quality diagnostics.
 
-Domain validation checks roster identities/references, consecutive result
-chain, sides/winner, score, events in their official windows, duplicate deaths
-and flash-assister consistency. Invalid maps return blocked and no combat
-facts, rather than trim rounds or write a false score. Issue code/severity/path
-and source references are deterministic; paths do not contain local paths or
-nicknames. Source hash and validation provenance are independent of later
-website Evidence, upload and archive statuses.
+Stable error families: source IO/limits/schema (`INPUT_UNAVAILABLE`,
+`INPUT_LIMIT`, `UNSUPPORTED_SCHEMA`, `FORWARD_MINOR`, `STREAM_MISSING`, `STREAM_READ`,
+`STREAM_DECODE`, `STREAM_VALIDATION`, `STREAM_INVALID`); combat identity,
+round/score and reference validation; domain economy, objectives, clutches,
+item aliases and player-stats coverage; compatibility placeholder
+`FULL_NOT_EVALUATED` only for the pure combat API. Every issue includes a
+stable code, severity, path, available source references, affected
+capability keys and next action. Failed reader-level observations do not
+invent row references.
+
+Stats consumes only an opaque Rust AnalysisSession created by analysis,
+with a read-only result view, and only a trusted in-memory full result with verified required
+capabilities and an explicit unique identity mapping. Map/team/player keys
+are not inferred from a filename or nickname. Caller-supplied JSON is accepted
+only as a bounded identity mapping, never as replacement analyzed facts.
+The SDK session keeps the trusted analyzed value until disposal; it does not
+retain ZIPs or readers and repeated identity projection does not rerun analysis.

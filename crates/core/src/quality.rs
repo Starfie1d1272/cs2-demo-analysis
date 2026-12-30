@@ -36,6 +36,7 @@ impl SourceRef {
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum IssueCode {
     UnsupportedSchema,
+    ForwardMinor,
     InvalidSourceHash,
     TickrateInvalid,
     PlayerIdentityUntrusted,
@@ -50,6 +51,17 @@ pub enum IssueCode {
     InputLimit,
     StreamMissing,
     StreamInvalid,
+    StreamRead,
+    StreamDecode,
+    StreamValidation,
+    UnknownItemAlias,
+    EconomySampleConflict,
+    EconomySampleMissing,
+    EconomyClassificationConflict,
+    PlayerStatsCoverage,
+    ObjectiveSequence,
+    ClutchConflict,
+    FullObservationInvalid,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
@@ -122,13 +134,16 @@ pub struct Quality {
     pub capabilities: Vec<Capability>,
 }
 
+pub const MAX_PLAYER_ROUND_FACTS: usize = 100_000;
+pub const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
+
 pub fn combat_quality(input: &CombatInput, trusted: bool, full_requested: bool) -> Quality {
     let count = if trusted {
-        input.players.len() * input.rounds.len()
+        input.players.len().saturating_mul(input.rounds.len())
     } else {
         0
     };
-    let total = input.players.len() * input.rounds.len();
+    let total = input.players.len().saturating_mul(input.rounds.len());
     let mut capabilities = vec![Capability {
         key: CapabilityKey::Combat,
         state: if trusted {
@@ -178,13 +193,30 @@ fn valid_player(id: &str) -> bool {
     id.len() == 17 && id.bytes().all(|b| b.is_ascii_digit()) && !id.bytes().all(|b| b == b'0')
 }
 
+pub(crate) fn forward_minor_issue(path: &str) -> Issue {
+    Issue {
+        code: IssueCode::ForwardMinor,
+        severity: Severity::Warning,
+        path: path.into(),
+        refs: vec![],
+        capabilities: vec![CapabilityKey::Stats],
+        next_action: "Only known combat fields can be evaluated; use a supported format minor for full facts.",
+    }
+}
+
 pub fn validate_combat(input: &CombatInput) -> Vec<Issue> {
     let mut issues = Vec::new();
+    let minor = input
+        .source
+        .schema_version
+        .strip_prefix("cs2-demo-format/3.")
+        .filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+        .and_then(|s| s.parse::<u32>().ok());
+    if minor.is_some_and(|m| m > 2) {
+        issues.push(forward_minor_issue("source.schemaVersion"));
+    }
     let mut push = |code, path, refs| issues.push(Issue::error(code, path, refs));
-    if !matches!(
-        input.source.schema_version.as_str(),
-        "cs2-demo-format/3.0" | "cs2-demo-format/3.1" | "cs2-demo-format/3.2"
-    ) {
+    if minor.is_none() {
         push(
             IssueCode::UnsupportedSchema,
             "source.schemaVersion".into(),
@@ -209,6 +241,14 @@ pub fn validate_combat(input: &CombatInput) -> Vec<Issue> {
             vec![],
         );
     }
+    if input
+        .players
+        .len()
+        .checked_mul(input.rounds.len())
+        .is_none_or(|n| n > MAX_PLAYER_ROUND_FACTS)
+    {
+        push(IssueCode::InputLimit, "playerRounds".into(), vec![]);
+    }
     let mut ids = HashSet::new();
     if ![Team::A, Team::B]
         .iter()
@@ -232,6 +272,7 @@ pub fn validate_combat(input: &CombatInput) -> Vec<Issue> {
     let mut score = [0u32; 2];
     for (i, round) in input.rounds.iter().enumerate() {
         let valid = round.source_round_number == (i as u32 + 1)
+            && round.result_tick <= MAX_SAFE_INTEGER
             && round.start_tick <= round.freeze_end_tick
             && round.freeze_end_tick <= round.result_tick
             && round.team_a_side != round.team_b_side
@@ -269,6 +310,7 @@ pub fn validate_combat(input: &CombatInput) -> Vec<Issue> {
             .and_then(|n| input.rounds.get(n).map(|r| (n, r)))
             .is_some_and(|(n, r)| {
                 kill.source_round_number == r.source_round_number
+                    && kill.tick <= MAX_SAFE_INTEGER
                     && kill.tick >= r.freeze_end_tick
                     && match input.rounds.get(n + 1) {
                         Some(next) => kill.tick < next.start_tick,

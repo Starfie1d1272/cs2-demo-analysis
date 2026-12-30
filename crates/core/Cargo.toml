@@ -10,12 +10,14 @@ publish = false
 
 [features]
 default = []
-reader = ["dep:cs2df-reader", "dep:sha2"]
+reader = ["dep:cs2df-reader", "dep:sha2", "dep:serde_json"]
 
 [dependencies]
 serde.workspace = true
-cs2df-reader = { git = "https://github.com/Starfie1d1272/cs2-demo-format", rev = "d332cdc22c247b21dee0d2b82a6e3017a501e598", optional = true }
+serde_json = { workspace = true, optional = true }
+cs2df-reader = { git = "https://github.com/Starfie1d1272/cs2-demo-format", rev = "c63a00bdfd6b8f040728970ad22b9f2b1fa9523b", optional = true }
 sha2 = { version = "0.11", optional = true }
 
 [dev-dependencies]
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 serde_json.workspace = true

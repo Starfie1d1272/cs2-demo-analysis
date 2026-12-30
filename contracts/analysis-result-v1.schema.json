@@ -1,0 +1,1742 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DAK single-map analysis result v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "resultSchema": {
+          "const": "cs2dak-analysis/1"
+        },
+        "request": {
+          "const": "full"
+        },
+        "analysisVersion": {
+          "type": "string"
+        },
+        "semanticProfile": {
+          "type": "string"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/provenance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "streams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/streamObservation"
+          }
+        },
+        "quality": {
+          "type": "object",
+          "properties": {
+            "capabilities": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/capability"
+              }
+            }
+          },
+          "required": [
+            "capabilities"
+          ],
+          "additionalProperties": false
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "facts": {
+          "$ref": "#/$defs/full"
+        }
+      },
+      "required": [
+        "status",
+        "resultSchema",
+        "request",
+        "analysisVersion",
+        "semanticProfile",
+        "provenance",
+        "streams",
+        "quality",
+        "issues",
+        "facts"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "partial"
+        },
+        "resultSchema": {
+          "const": "cs2dak-analysis/1"
+        },
+        "request": {
+          "enum": [
+            "combat",
+            "full"
+          ]
+        },
+        "analysisVersion": {
+          "type": "string"
+        },
+        "semanticProfile": {
+          "type": "string"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/provenance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "streams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/streamObservation"
+          }
+        },
+        "quality": {
+          "type": "object",
+          "properties": {
+            "capabilities": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/capability"
+              }
+            }
+          },
+          "required": [
+            "capabilities"
+          ],
+          "additionalProperties": false
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "combat": {
+          "$ref": "#/$defs/combat"
+        }
+      },
+      "required": [
+        "status",
+        "resultSchema",
+        "request",
+        "analysisVersion",
+        "semanticProfile",
+        "provenance",
+        "streams",
+        "quality",
+        "issues",
+        "combat"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "blocked"
+        },
+        "resultSchema": {
+          "const": "cs2dak-analysis/1"
+        },
+        "request": {
+          "enum": [
+            "combat",
+            "full"
+          ]
+        },
+        "analysisVersion": {
+          "type": "string"
+        },
+        "semanticProfile": {
+          "type": "string"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/provenance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "streams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/streamObservation"
+          }
+        },
+        "quality": {
+          "type": "object",
+          "properties": {
+            "capabilities": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/capability"
+              }
+            }
+          },
+          "required": [
+            "capabilities"
+          ],
+          "additionalProperties": false
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "resultSchema",
+        "request",
+        "analysisVersion",
+        "semanticProfile",
+        "provenance",
+        "streams",
+        "quality",
+        "issues"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "team": {
+      "enum": [
+        "teamA",
+        "teamB"
+      ]
+    },
+    "side": {
+      "enum": [
+        "t",
+        "ct"
+      ]
+    },
+    "economy": {
+      "enum": [
+        "pistol",
+        "eco",
+        "semi",
+        "force",
+        "full"
+      ]
+    },
+    "stream": {
+      "enum": [
+        "match",
+        "players",
+        "rounds",
+        "kills",
+        "playerStats",
+        "playerEconomies",
+        "damages",
+        "blinds",
+        "bombs",
+        "grenades",
+        "clutches"
+      ]
+    },
+    "sourceRef": {
+      "type": "object",
+      "properties": {
+        "stream": {
+          "$ref": "#/$defs/stream"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "roundSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "stream",
+        "index",
+        "roundSeq"
+      ],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "string"
+        },
+        "exporterVersion": {
+          "type": "string"
+        },
+        "parserVersion": {
+          "type": "string"
+        },
+        "archiveSha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "declaredDemoSha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "exporterVersion",
+        "parserVersion",
+        "archiveSha256",
+        "declaredDemoSha256"
+      ],
+      "additionalProperties": false
+    },
+    "streamObservation": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/stream"
+        },
+        "state": {
+          "enum": [
+            "loaded",
+            "unloaded",
+            "missing",
+            "failed"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "capabilityKey": {
+      "enum": [
+        "combat",
+        "damage",
+        "utility",
+        "economy",
+        "equipment",
+        "clutches",
+        "objectives",
+        "weapons",
+        "richKills",
+        "stats"
+      ]
+    },
+    "capability": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/capabilityKey"
+        },
+        "state": {
+          "enum": [
+            "available",
+            "partial",
+            "missing"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "key",
+        "state",
+        "reason",
+        "samples",
+        "total"
+      ],
+      "additionalProperties": false
+    },
+    "issue": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "UNSUPPORTED_SCHEMA",
+            "FORWARD_MINOR",
+            "INVALID_SOURCE_HASH",
+            "TICKRATE_INVALID",
+            "PLAYER_IDENTITY_UNTRUSTED",
+            "ROUND_RESULTS_UNTRUSTED",
+            "EVENT_OUTSIDE_WINDOW",
+            "INVALID_PLAYER_REFERENCE",
+            "DUPLICATE_DEATH",
+            "FLASH_ASSIST_CONFLICT",
+            "SOURCE_TRADE_FLAG_MISMATCH",
+            "FULL_NOT_EVALUATED",
+            "INPUT_UNAVAILABLE",
+            "INPUT_LIMIT",
+            "STREAM_MISSING",
+            "STREAM_INVALID",
+            "STREAM_READ",
+            "STREAM_DECODE",
+            "STREAM_VALIDATION",
+            "UNKNOWN_ITEM_ALIAS",
+            "ECONOMY_SAMPLE_CONFLICT",
+            "ECONOMY_SAMPLE_MISSING",
+            "ECONOMY_CLASSIFICATION_CONFLICT",
+            "PLAYER_STATS_COVERAGE",
+            "OBJECTIVE_SEQUENCE",
+            "CLUTCH_CONFLICT",
+            "FULL_OBSERVATION_INVALID"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "warning",
+            "error"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/capabilityKey"
+          }
+        },
+        "nextAction": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "path",
+        "refs",
+        "capabilities",
+        "nextAction"
+      ],
+      "additionalProperties": false
+    },
+    "match": {
+      "type": "object",
+      "properties": {
+        "mapName": {
+          "type": "string"
+        },
+        "tickRateHz": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "teamAName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "teamBName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "teamAScore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "teamBScore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "mapName",
+        "tickRateHz",
+        "teamAName",
+        "teamBName",
+        "teamAScore",
+        "teamBScore"
+      ],
+      "additionalProperties": false
+    },
+    "player": {
+      "type": "object",
+      "properties": {
+        "steamId64": {
+          "type": "string",
+          "pattern": "^[0-9]{17}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "team": {
+          "$ref": "#/$defs/team"
+        }
+      },
+      "required": [
+        "steamId64",
+        "name",
+        "team"
+      ],
+      "additionalProperties": false
+    },
+    "round": {
+      "type": "object",
+      "properties": {
+        "sourceRoundNumber": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "startTick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "freezeEndTick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "resultTick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "teamASide": {
+          "$ref": "#/$defs/side"
+        },
+        "teamBSide": {
+          "$ref": "#/$defs/side"
+        },
+        "teamAScoreBefore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "teamBScoreBefore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "teamAEconomy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/economy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "teamBEconomy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/economy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "winner": {
+          "$ref": "#/$defs/team"
+        },
+        "winnerSide": {
+          "$ref": "#/$defs/side"
+        }
+      },
+      "required": [
+        "sourceRoundNumber",
+        "startTick",
+        "freezeEndTick",
+        "resultTick",
+        "teamASide",
+        "teamBSide",
+        "teamAScoreBefore",
+        "teamBScoreBefore",
+        "teamAEconomy",
+        "teamBEconomy",
+        "winner",
+        "winnerSide"
+      ],
+      "additionalProperties": false
+    },
+    "playerRound": {
+      "type": "object",
+      "properties": {
+        "roundSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sourceRoundNumber": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "playerIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "steamId64": {
+          "type": "string",
+          "pattern": "^[0-9]{17}$"
+        },
+        "team": {
+          "$ref": "#/$defs/team"
+        },
+        "side": {
+          "$ref": "#/$defs/side"
+        },
+        "teamWonRound": {
+          "type": "boolean"
+        },
+        "kills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "deaths": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "assists": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "headshots": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "tradeKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "tradedDeaths": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "openingDuel": {
+          "enum": [
+            "none",
+            "won",
+            "lost"
+          ]
+        },
+        "survived": {
+          "type": "boolean"
+        },
+        "kast": {
+          "type": "boolean"
+        },
+        "kastReasons": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "kill",
+              "assist",
+              "survive",
+              "traded"
+            ]
+          }
+        }
+      },
+      "required": [
+        "roundSeq",
+        "sourceRoundNumber",
+        "playerIndex",
+        "steamId64",
+        "team",
+        "side",
+        "teamWonRound",
+        "kills",
+        "deaths",
+        "assists",
+        "headshots",
+        "tradeKills",
+        "tradedDeaths",
+        "openingDuel",
+        "survived",
+        "kast",
+        "kastReasons"
+      ],
+      "additionalProperties": false
+    },
+    "kill": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/sourceRef"
+        },
+        "killerIndex": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "victimIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "assisterIndex": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flashAssisterIndex": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "headshot": {
+          "type": "boolean"
+        },
+        "rawWeapon": {
+          "type": "string"
+        },
+        "enemyKill": {
+          "type": "boolean"
+        },
+        "tradeKill": {
+          "type": "boolean"
+        },
+        "tradedDeath": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "reference",
+        "killerIndex",
+        "victimIndex",
+        "assisterIndex",
+        "flashAssisterIndex",
+        "headshot",
+        "rawWeapon",
+        "enemyKill",
+        "tradeKill",
+        "tradedDeath"
+      ],
+      "additionalProperties": false
+    },
+    "trade": {
+      "type": "object",
+      "properties": {
+        "tradeKill": {
+          "$ref": "#/$defs/sourceRef"
+        },
+        "teammateDeath": {
+          "$ref": "#/$defs/sourceRef"
+        }
+      },
+      "required": [
+        "tradeKill",
+        "teammateDeath"
+      ],
+      "additionalProperties": false
+    },
+    "opening": {
+      "type": "object",
+      "properties": {
+        "kill": {
+          "$ref": "#/$defs/sourceRef"
+        },
+        "killerIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "victimIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "kill",
+        "killerIndex",
+        "victimIndex"
+      ],
+      "additionalProperties": false
+    },
+    "combat": {
+      "type": "object",
+      "properties": {
+        "factsSchema": {
+          "const": "cs2dak-combat-facts/1"
+        },
+        "match": {
+          "$ref": "#/$defs/match"
+        },
+        "players": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/player"
+          }
+        },
+        "rounds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/round"
+          }
+        },
+        "playerRounds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/playerRound"
+          }
+        },
+        "kills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/kill"
+          }
+        },
+        "trades": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trade"
+          }
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/opening"
+          }
+        }
+      },
+      "required": [
+        "factsSchema",
+        "match",
+        "players",
+        "rounds",
+        "playerRounds",
+        "kills",
+        "trades",
+        "openings"
+      ],
+      "additionalProperties": false
+    },
+    "aliasSource": {
+      "enum": [
+        "demo",
+        "valve",
+        "short",
+        "exporter",
+        "display",
+        "mechanism"
+      ]
+    },
+    "damageMechanism": {
+      "enum": [
+        "other",
+        "he",
+        "fire"
+      ]
+    },
+    "weaponIdentity": {
+      "type": "object",
+      "properties": {
+        "raw": {
+          "type": "string"
+        },
+        "weapon": {
+          "type": "string"
+        },
+        "canonicalKey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "aliasSource": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/aliasSource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "damageMechanism": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/damageMechanism"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "raw",
+        "weapon",
+        "canonicalKey",
+        "aliasSource",
+        "damageMechanism"
+      ],
+      "additionalProperties": false
+    },
+    "utility": {
+      "type": "object",
+      "properties": {
+        "utilityDamage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "heDamage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "fireDamage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "utilityKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "flashAssists": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "enemyBlindVictims": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "grenadesThrown": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "flashesThrown": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "heThrows": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "fireThrows": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "smokesThrown": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "decoysThrown": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "enemyBlindSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "teamBlindSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "utilityDamage",
+        "heDamage",
+        "fireDamage",
+        "utilityKills",
+        "flashAssists",
+        "enemyBlindVictims",
+        "grenadesThrown",
+        "flashesThrown",
+        "heThrows",
+        "fireThrows",
+        "smokesThrown",
+        "decoysThrown",
+        "enemyBlindSeconds",
+        "teamBlindSeconds"
+      ],
+      "additionalProperties": false
+    },
+    "grenade": {
+      "enum": [
+        "flashbang",
+        "smoke",
+        "molotov",
+        "incendiary",
+        "hegrenade",
+        "decoy"
+      ]
+    },
+    "equipment": {
+      "type": "object",
+      "properties": {
+        "startMoney": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "moneySpent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "equipmentValue": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "grenadeCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "economyType": {
+          "$ref": "#/$defs/economy"
+        },
+        "hasArmor": {
+          "type": "boolean"
+        },
+        "hasHelmet": {
+          "type": "boolean"
+        },
+        "hasDefuseKit": {
+          "type": "boolean"
+        },
+        "primaryWeapon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/weaponIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "secondaryWeapon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/weaponIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "grenades": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/grenade"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "startMoney",
+        "moneySpent",
+        "equipmentValue",
+        "grenadeCount",
+        "economyType",
+        "hasArmor",
+        "hasHelmet",
+        "hasDefuseKit",
+        "primaryWeapon",
+        "secondaryWeapon",
+        "grenades"
+      ],
+      "additionalProperties": false
+    },
+    "clutch": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/sourceRef"
+        },
+        "opponentCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "won": {
+          "type": "boolean"
+        },
+        "survived": {
+          "type": "boolean"
+        },
+        "killCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "reference",
+        "opponentCount",
+        "won",
+        "survived",
+        "killCount"
+      ],
+      "additionalProperties": false
+    },
+    "fullPlayerRound": {
+      "type": "object",
+      "properties": {
+        "roundSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "playerIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "damage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "utility": {
+          "$ref": "#/$defs/utility"
+        },
+        "equipment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/equipment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "economyVsFull": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clutch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/clutch"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plants": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "defuses": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "combatDeaths": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "bombDeaths": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "roundSeq",
+        "playerIndex",
+        "damage",
+        "utility",
+        "equipment",
+        "economyVsFull",
+        "clutch",
+        "plants",
+        "defuses",
+        "combatDeaths",
+        "bombDeaths",
+        "evidenceRefs"
+      ],
+      "additionalProperties": false
+    },
+    "playerWeapon": {
+      "type": "object",
+      "properties": {
+        "playerIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "weapon": {
+          "type": "string"
+        },
+        "rawAliases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/weaponIdentity"
+          }
+        },
+        "kills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "headshotKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "tradeKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "noScopeKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "throughSmokeKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "wallbangKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "penetratedObjects": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "playerIndex",
+        "weapon",
+        "rawAliases",
+        "kills",
+        "headshotKills",
+        "tradeKills",
+        "noScopeKills",
+        "throughSmokeKills",
+        "wallbangKills",
+        "penetratedObjects",
+        "evidenceRefs"
+      ],
+      "additionalProperties": false
+    },
+    "playerRoundWeapon": {
+      "type": "object",
+      "properties": {
+        "roundSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "playerIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "weapon": {
+          "type": "string"
+        },
+        "rawAliases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/weaponIdentity"
+          }
+        },
+        "kills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "headshotKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "tradeKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "noScopeKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "throughSmokeKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "wallbangKills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "penetratedObjects": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "roundSeq",
+        "playerIndex",
+        "weapon",
+        "rawAliases",
+        "kills",
+        "headshotKills",
+        "tradeKills",
+        "noScopeKills",
+        "throughSmokeKills",
+        "wallbangKills",
+        "penetratedObjects",
+        "evidenceRefs"
+      ],
+      "additionalProperties": false
+    },
+    "damageAttribution": {
+      "type": "object",
+      "properties": {
+        "roundSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "playerIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "weapon": {
+          "$ref": "#/$defs/weaponIdentity"
+        },
+        "healthDamage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      },
+      "required": [
+        "roundSeq",
+        "playerIndex",
+        "weapon",
+        "healthDamage",
+        "evidenceRefs"
+      ],
+      "additionalProperties": false
+    },
+    "richKill": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/sourceRef"
+        },
+        "weapon": {
+          "$ref": "#/$defs/weaponIdentity"
+        },
+        "killerActiveWeapon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/weaponIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "victimActiveWeapon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/weaponIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "killerBlinded": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "noScope": {
+          "type": "boolean"
+        },
+        "throughSmoke": {
+          "type": "boolean"
+        },
+        "penetratedObjects": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "reference",
+        "weapon",
+        "killerActiveWeapon",
+        "victimActiveWeapon",
+        "killerBlinded",
+        "noScope",
+        "throughSmoke",
+        "penetratedObjects"
+      ],
+      "additionalProperties": false
+    },
+    "objective": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/sourceRef"
+        },
+        "type": {
+          "enum": [
+            "plant_begin",
+            "plant_abort",
+            "planted",
+            "defuse_begin",
+            "defuse_abort",
+            "defused",
+            "exploded",
+            "dropped",
+            "picked_up"
+          ]
+        },
+        "actorIndex": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "site": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "reference",
+        "type",
+        "actorIndex",
+        "site"
+      ],
+      "additionalProperties": false
+    },
+    "manState": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/sourceRef"
+        },
+        "teamABefore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "teamBBefore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "teamAAlive": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "teamBAlive": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "reference",
+        "teamABefore",
+        "teamBBefore",
+        "teamAAlive",
+        "teamBAlive"
+      ],
+      "additionalProperties": false
+    },
+    "manAdvantage": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/sourceRef"
+        },
+        "team": {
+          "$ref": "#/$defs/team"
+        },
+        "ownAlive": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "opponentAlive": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "won": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "reference",
+        "team",
+        "ownAlive",
+        "opponentAlive",
+        "won"
+      ],
+      "additionalProperties": false
+    },
+    "full": {
+      "type": "object",
+      "properties": {
+        "factsSchema": {
+          "const": "cs2dak-full-facts/1"
+        },
+        "gameDataSnapshotId": {
+          "type": "string"
+        },
+        "gameDataRevision": {
+          "type": "string"
+        },
+        "combat": {
+          "$ref": "#/$defs/combat"
+        },
+        "playerRounds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fullPlayerRound"
+          }
+        },
+        "playerWeapons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/playerWeapon"
+          }
+        },
+        "playerRoundWeapons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/playerRoundWeapon"
+          }
+        },
+        "damageAttributions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/damageAttribution"
+          }
+        },
+        "richKills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/richKill"
+          }
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/objective"
+          }
+        },
+        "manStates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/manState"
+          }
+        },
+        "manAdvantage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/manAdvantage"
+          }
+        }
+      },
+      "required": [
+        "factsSchema",
+        "gameDataSnapshotId",
+        "gameDataRevision",
+        "combat",
+        "playerRounds",
+        "playerWeapons",
+        "playerRoundWeapons",
+        "damageAttributions",
+        "richKills",
+        "objectives",
+        "manStates",
+        "manAdvantage"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

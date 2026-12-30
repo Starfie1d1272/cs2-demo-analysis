@@ -29,6 +29,8 @@ jobs:
           curl --fail --location --max-time 30 "$PUBLIC_FIXTURE" --output public.zip
           echo "$PUBLIC_SHA256  public.zip" | sha256sum -c -
           node docs/evidence/verify-combat.mjs ./target/debug/dak public.zip
+          node sdk/tests/verify-full-cli.mjs ./target/debug/dak public.zip
+          DAK_PUBLIC_FIXTURE="$PWD/public.zip" cargo test -p cs2-demo-analysis --features reader --locked --test reader_contract -- --ignored
           ./target/debug/dak schema > /dev/null
           ./target/debug/dak version --json
   wasm:
@@ -45,6 +47,9 @@ jobs:
           echo '9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  bindgen.tar.gz' | sha256sum -c -
           tar xzf bindgen.tar.gz
           ./wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen --target web --out-dir sdk/generated target/wasm32-unknown-unknown/release/cs2dak_wasm.wasm
+      - name: Install declared SDK dependencies
+        working-directory: sdk
+        run: corepack pnpm install --frozen-lockfile
       - name: External Node and Chromium consumers
         run: |
           curl --fail --location --max-time 30 "$PUBLIC_FIXTURE" --output public.zip
