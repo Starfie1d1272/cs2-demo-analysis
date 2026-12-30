@@ -1,5 +1,5 @@
-// Verify the generated Rust snapshot against the exact public Game Data SDK.
-// Pass the extracted directory of @cs2-toolkit/game-data@1.0.0, e.g. from npm pack.
+// Verify the generated Rust snapshot against the exact Game Data SDK candidate or public package.
+// Pass the extracted directory of @cs2-toolkit/game-data@1.0.1, e.g. from the matching CI artifact or npm pack after release.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -8,7 +8,7 @@ if (!process.argv[2]) throw Error('usage: verify-rules-sdk.mjs GAME_DATA_PACKAGE
 const dir = resolve(process.argv[2]);
 const pkg = JSON.parse(await readFile(resolve(dir, 'package.json'), 'utf8'));
 assert.equal(pkg.name, '@cs2-toolkit/game-data');
-assert.equal(pkg.version, '1.0.0');
+assert.equal(pkg.version, '1.0.1');
 const sdk = await import(pathToFileURL(resolve(dir, pkg.exports['.'].import)).href);
 const generated = JSON.parse(await readFile(new URL('../crates/core/data/rules-snapshot.json', import.meta.url), 'utf8'));
 const snapshot = sdk.getLatestSnapshot();

@@ -1,12 +1,12 @@
-// Reproduce the compact DAK rule snapshot from a pinned, published Toolkit tree.
+// Reproduce the compact DAK rule snapshot from a pinned Toolkit tree.
 // No dependencies or local working-tree reads. This is a development tool.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-const COMMIT = 'fc73ee43d80916862559427ecd6cb61100654d78';
-const TOOLKIT_VERSION = '1.0.0';
+const COMMIT = '4e83319ae1ef1196e3d1695c09ca73a2cd34c73a';
+const TOOLKIT_VERSION = '1.0.1';
 const OUTPUT = new URL('../crates/core/data/rules-snapshot.json', import.meta.url);
 const hash = data => createHash('sha256').update(data).digest('hex');
 const sortedEntries = value => Object.entries(value).sort(

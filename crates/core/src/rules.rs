@@ -78,6 +78,20 @@ mod tests {
             r.resolve("hegrenade").damage_mechanism,
             Some(DamageMechanism::He)
         );
+        for (raw, canonical) in [
+            ("5e_smlz_ak47", "weapon_ak47"),
+            ("5e_smlz_awp", "weapon_awp"),
+            ("5e_smlz_deagle", "weapon_deagle"),
+            ("5e_smlz_p90", "weapon_p90"),
+        ] {
+            let resolved = r.resolve(raw);
+            assert_eq!(resolved.raw, raw);
+            assert_eq!(resolved.weapon, raw);
+            assert_eq!(resolved.canonical_key.as_deref(), Some(canonical));
+            assert_eq!(resolved.alias_source, Some(AliasSource::Demo));
+            assert_eq!(resolved.damage_mechanism, Some(DamageMechanism::Other));
+        }
+        assert!(r.resolve("5e_smlz_m4a1").canonical_key.is_none());
         assert!(r.resolve("unknown_weapon").canonical_key.is_none());
     }
 }
