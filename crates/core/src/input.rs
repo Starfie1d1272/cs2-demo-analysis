@@ -41,8 +41,13 @@ pub enum Economy {
 #[serde(rename_all = "camelCase")]
 pub struct SourceProvenance {
     pub schema_version: String,
+    /// Exact manifest tool names, absent for caller-provided combat observations.
+    pub exporter_name: Option<String>,
     pub exporter_version: String,
+    pub parser_name: Option<String>,
     pub parser_version: String,
+    /// Exact manifest exportedAt spelling; never the analysis time or a guessed timestamp.
+    pub exported_at: Option<String>,
     /// Hash of the exact archive bytes, if calculated by the file host.
     pub archive_sha256: Option<String>,
     /// CS2DF manifest's declaration, not proof that the original DEM was verified.
@@ -74,8 +79,10 @@ pub struct RoundObservation {
     pub source_round_number: u32,
     pub start_tick: u64,
     pub freeze_end_tick: u64,
-    /// Winner determination, not the ordinary event-window ceiling.
+    /// Exact CS2DF endTick (winner determination), not the ordinary event-window ceiling.
     pub result_tick: u64,
+    /// Exact source endReason spelling, if the caller supplied an observation.
+    pub end_reason: Option<String>,
     pub team_a_side: Side,
     pub team_b_side: Side,
     pub team_a_score_before: u32,

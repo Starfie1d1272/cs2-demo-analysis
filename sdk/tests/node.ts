@@ -10,7 +10,9 @@ async function consume(): Promise<AnalysisResult> {
   const source = await readFile('map.zip');
   const inspection = inspect(source);
   const schema: 'cs2dak-inspect/1' = inspection.resultSchema;
+  const exportedAt: string | null | undefined = inspection.provenance?.exportedAt;
   void schema;
+  void exportedAt;
   requiredStreams('full');
   const result = analyze(source);
   if (result.status === 'partial') {
@@ -20,6 +22,11 @@ async function consume(): Promise<AnalysisResult> {
   const session=analyzeSession(source,'full');
   try {
     if(session.result.status==='ok') {
+      const source = session.result.provenance;
+      const reason: string | null = session.result.facts.combat.rounds[0].endReason;
+      const exporterName: string | null | undefined = source?.exporterName;
+      const parserName: string | null | undefined = source?.parserName;
+      void reason; void exporterName; void parserName;
       const identity:StatsIdentity={
         mapKey:'map',matchKey:'match',teamEntityKeys:{teamA:'a',teamB:'b'},
         playerEntityKeys:Object.fromEntries(session.result.facts.combat.players.map(p=>[p.steamId64,p.steamId64])),

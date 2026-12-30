@@ -5,7 +5,8 @@ export type StreamKey = 'match'|'players'|'rounds'|'kills'|'playerStats'|'player
 export type StreamState = 'loaded' | 'unloaded' | 'missing' | 'failed';
 export interface StreamObservation { key: StreamKey; state: StreamState; }
 export interface SourceProvenance {
-  schemaVersion: string; exporterVersion: string; parserVersion: string;
+  schemaVersion: string; exporterName: string | null; exporterVersion: string;
+  parserName: string | null; parserVersion: string; exportedAt: string | null;
   archiveSha256: string | null; declaredDemoSha256: string | null;
 }
 export interface SourceRef { stream: StreamKey; index: number; roundSeq: number; tick?: number; }
@@ -32,7 +33,7 @@ export type Economy = 'pistol' | 'eco' | 'semi' | 'force' | 'full';
 export interface MatchObservation { mapName: string; tickRateHz: number; teamAName: string|null; teamBName: string|null; teamAScore:number; teamBScore:number; }
 export interface PlayerObservation {steamId64:string; name:string; team:Team;}
 export interface RoundObservation {
-  sourceRoundNumber:number; startTick:number; freezeEndTick:number; resultTick:number;
+  sourceRoundNumber:number; startTick:number; freezeEndTick:number; resultTick:number; endReason:string|null;
   teamASide:Side;teamBSide:Side;teamAScoreBefore:number;teamBScoreBefore:number;
   teamAEconomy:Economy|null;teamBEconomy:Economy|null;winner:Team;winnerSide:Side;
 }

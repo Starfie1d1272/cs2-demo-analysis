@@ -296,11 +296,41 @@
         "schemaVersion": {
           "type": "string"
         },
+        "exporterName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "exporterVersion": {
           "type": "string"
         },
+        "parserName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "parserVersion": {
           "type": "string"
+        },
+        "exportedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "archiveSha256": {
           "anyOf": [
@@ -326,8 +356,11 @@
       },
       "required": [
         "schemaVersion",
+        "exporterName",
         "exporterVersion",
+        "parserName",
         "parserVersion",
+        "exportedAt",
         "archiveSha256",
         "declaredDemoSha256"
       ],
@@ -569,6 +602,16 @@
           "minimum": 0,
           "maximum": 9007199254740991
         },
+        "endReason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "teamASide": {
           "$ref": "#/$defs/side"
         },
@@ -617,6 +660,7 @@
         "startTick",
         "freezeEndTick",
         "resultTick",
+        "endReason",
         "teamASide",
         "teamBSide",
         "teamAScoreBefore",

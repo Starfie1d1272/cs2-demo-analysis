@@ -176,8 +176,11 @@ fn fixture() -> (CombatFacts, wire::FullStreams) {
     let input = CombatInput {
         source: SourceProvenance {
             schema_version: "cs2-demo-format/3.2".into(),
+            exporter_name: None,
             exporter_version: "fixture".into(),
+            parser_name: None,
             parser_version: "fixture".into(),
+            exported_at: None,
             archive_sha256: None,
             declared_demo_sha256: None,
         },
@@ -194,6 +197,7 @@ fn fixture() -> (CombatFacts, wire::FullStreams) {
             source_round_number: 1,
             start_tick: 0,
             freeze_end_tick: 10,
+            end_reason: None,
             result_tick: 500,
             team_a_side: Side::T,
             team_b_side: Side::Ct,
