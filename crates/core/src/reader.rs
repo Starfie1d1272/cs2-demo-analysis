@@ -27,8 +27,11 @@ pub fn max_archive_bytes() -> u64 {
 fn provenance(m: &wire::Manifest, archive_sha256: String) -> SourceProvenance {
     SourceProvenance {
         schema_version: m.schema_version.clone(),
+        exporter_name: Some(m.exporter.name.clone()),
         exporter_version: m.exporter.version.clone(),
+        parser_name: Some(m.parser.name.clone()),
         parser_version: m.parser.version.clone(),
+        exported_at: Some(m.exported_at.clone()),
         archive_sha256: Some(archive_sha256),
         declared_demo_sha256: m.demo.hash.clone(),
     }
@@ -215,6 +218,7 @@ pub fn combat_input(
                 start_tick: number(r.start_tick, "rounds.startTick")?,
                 freeze_end_tick: number(r.freeze_end_tick, "rounds.freezeEndTick")?,
                 result_tick: number(r.end_tick, "rounds.endTick")?,
+                end_reason: Some(r.end_reason.clone()),
                 team_a_side: side(r.team_a_side),
                 team_b_side: side(r.team_b_side),
                 team_a_score_before: number(r.team_a_score_before, "rounds.teamAScoreBefore")?,

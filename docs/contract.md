@@ -43,6 +43,24 @@ Toolkit projection is separate, with independent adapter and Toolkit version.
 | source hash | exact ZIP bytes SHA-256; Demo hash from manifest is declaration only |
 | derivation budget | at most 100,000 player-round facts, checked before allocation; ticks must be JavaScript-safe integers |
 
+Source observations are preserved separately from derived statistics. The ZIP
+adapter exposes `provenance.exporterName` / `exporterVersion` and
+`parserName` / `parserVersion` from the manifest's tool records, plus
+`exportedAt` (the original timestamp spelling) and each round's `endReason`,
+without a second stream read. `resultTick` is the
+exact CS2DF `rounds.json.endTick` winner-determination tick, not the later
+event-window ceiling. Round phase is not a source field. Consumers may project
+their own documented competition-format classification from the observed round
+number; DAK does not invent a phase.
+
+Pure caller-provided combat inputs can omit the new source observations
+(`null` in the result). Missing required wire fields continue to fail the
+official reader's existing decode/validation boundary. Raw text is preserved
+even if unusable by a stricter consuming contract (e.g. a malformed timestamp
+or blank round reason); that consumer must validate its own eligibility rather
+than derive a timestamp or reason. These metadata fields do not change trusted
+combat/Stats rules or the semantic profile.
+
 Opening and trade references include original stream index, roundSeq and tick.
 Same tick uses source stream order. Enemy kills alone receive offensive and
 opening credit. Every valid death contributes to death count, including

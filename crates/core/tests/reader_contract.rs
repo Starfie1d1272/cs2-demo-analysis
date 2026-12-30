@@ -144,9 +144,49 @@ fn trusted_session_and_manifest_capability_boundaries() {
     };
     let bytes = public_fixture();
     let session = reader::analyze_session(&bytes, Request::Full);
-    let AnalysisResult::Ok { facts, .. } = session.result() else {
+    let AnalysisResult::Ok { report, facts } = session.result() else {
         panic!("public full baseline untrusted")
     };
+    // Independently read the fixture's actual wire rows (only in this test).
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&read_entry(&bytes, "manifest.json")).unwrap();
+    let provenance = report.provenance.as_ref().unwrap();
+    assert_eq!(
+        provenance.exporter_name.as_deref(),
+        manifest["exporter"]["name"].as_str()
+    );
+    assert_eq!(
+        Some(provenance.exporter_version.as_str()),
+        manifest["exporter"]["version"].as_str()
+    );
+    assert_eq!(
+        provenance.parser_name.as_deref(),
+        manifest["parser"]["name"].as_str()
+    );
+    assert_eq!(
+        Some(provenance.parser_version.as_str()),
+        manifest["parser"]["version"].as_str()
+    );
+    assert_eq!(
+        provenance.exported_at.as_deref(),
+        manifest["exportedAt"].as_str()
+    );
+    assert_eq!(
+        reader::inspect_zip(&bytes).provenance.as_ref(),
+        Some(provenance)
+    );
+    let rounds_path = manifest["files"]["rounds"].as_str().unwrap();
+    let raw_rounds: Vec<serde_json::Value> =
+        serde_json::from_slice(&read_entry(&bytes, rounds_path)).unwrap();
+    assert_eq!(raw_rounds.len(), facts.combat.rounds.len());
+    for (raw, observed) in raw_rounds.iter().zip(&facts.combat.rounds) {
+        assert_eq!(
+            Some(u64::from(observed.source_round_number)),
+            raw["roundNumber"].as_u64()
+        );
+        assert_eq!(Some(observed.result_tick), raw["endTick"].as_u64());
+        assert_eq!(observed.end_reason.as_deref(), raw["endReason"].as_str());
+    }
     let mut identity = StatsIdentity {
         map_key: "fixture:map".into(),
         match_key: "fixture:match".into(),
@@ -162,6 +202,62 @@ fn trusted_session_and_manifest_capability_boundaries() {
             .collect(),
     };
     let expected = serde_json::to_value(session.to_stats(&identity).unwrap()).unwrap();
+
+    // Raw metadata remains observable even when a consumer cannot use it.
+    // No fabricated date/reason, nor changes to the Stats trust/meaning.
+    let mut raw_manifest = manifest.clone();
+    raw_manifest["exportedAt"] = "not-a-timestamp".into();
+    let mut raw_metadata_rounds = raw_rounds.clone();
+    raw_metadata_rounds[0]["endReason"] = "".into();
+    let changed = replace_entry(
+        &bytes,
+        "manifest.json",
+        &serde_json::to_vec(&raw_manifest).unwrap(),
+    );
+    let changed = replace_entry(
+        &changed,
+        rounds_path,
+        &serde_json::to_vec(&raw_metadata_rounds).unwrap(),
+    );
+    let metadata_session = reader::analyze_session(&changed, Request::Full);
+    let AnalysisResult::Ok { report, facts } = metadata_session.result() else {
+        panic!("non-statistical metadata changed trust")
+    };
+    assert_eq!(
+        report.provenance.as_ref().unwrap().exported_at.as_deref(),
+        Some("not-a-timestamp")
+    );
+    assert_eq!(facts.combat.rounds[0].end_reason.as_deref(), Some(""));
+    assert_eq!(
+        serde_json::to_value(metadata_session.to_stats(&identity).unwrap()).unwrap(),
+        expected
+    );
+
+    raw_manifest.as_object_mut().unwrap().remove("exportedAt");
+    let missing_manifest = replace_entry(
+        &bytes,
+        "manifest.json",
+        &serde_json::to_vec(&raw_manifest).unwrap(),
+    );
+    let AnalysisResult::Blocked { report } = reader::analyze_zip(&missing_manifest, Request::Full)
+    else {
+        panic!("missing required manifest field accepted")
+    };
+    assert!(report.provenance.is_none());
+    raw_metadata_rounds[0]
+        .as_object_mut()
+        .unwrap()
+        .remove("endReason");
+    let missing_round = replace_entry(
+        &bytes,
+        rounds_path,
+        &serde_json::to_vec(&raw_metadata_rounds).unwrap(),
+    );
+    assert!(matches!(
+        reader::analyze_zip(&missing_round, Request::Full),
+        AnalysisResult::Blocked { .. }
+    ));
+
     let mut untrusted = session.result().clone();
     let AnalysisResult::Ok { facts, .. } = &mut untrusted else {
         unreachable!()
@@ -175,8 +271,6 @@ fn trusted_session_and_manifest_capability_boundaries() {
     let rebound = serde_json::to_value(session.to_stats(&identity).unwrap()).unwrap();
     assert_eq!(rebound["performance"]["mapKey"], "fixture:rebound");
 
-    let manifest: serde_json::Value =
-        serde_json::from_slice(&read_entry(&bytes, "manifest.json")).unwrap();
     let mut forward = manifest.clone();
     forward["schemaVersion"] = "cs2-demo-format/3.3".into();
     let forward_zip = replace_entry(
