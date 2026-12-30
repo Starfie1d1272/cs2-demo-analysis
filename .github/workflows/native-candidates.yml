@@ -43,16 +43,16 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $vswhere = Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Microsoft Visual Studio/Installer/vswhere.exe'
-          $vs = & $vswhere -latest -products '*' -require Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          $dumpbin = Get-ChildItem "$vs/VC/Tools/MSVC/*/bin/Hostx64/x64/dumpbin.exe" | Sort-Object FullName -Descending | Select-Object -First 1
-          if (!$dumpbin) { throw 'Native PE dependency inspector not found' }
-          "DAK_DUMPBIN=$($dumpbin.FullName)" >> $env:GITHUB_ENV
+          $objdump = (Get-Command llvm-objdump.exe -ErrorAction SilentlyContinue).Source
+          if (!$objdump) { $objdump = Join-Path $env:ProgramFiles 'LLVM/bin/llvm-objdump.exe' }
+          if (!(Test-Path $objdump -PathType Leaf)) { throw 'LLVM PE dependency inspector not found' }
+          "DAK_OBJDUMP=$objdump" >> $env:GITHUB_ENV
       - name: Build and run unpacked native candidate
         shell: bash
         env:
           RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
         run: |
+          if [ "$RUNNER_OS" = Windows ]; then export RUNNER_TEMP="$(cygpath -u "$RUNNER_TEMP")"; fi
           rustup toolchain install 1.101.0 --profile minimal
           target="$(rustc -vV | awk '$1 == "host:" {print $2}' | tr -d '\r')"
           cargo build --locked --release -p dak-cli --target "$target"

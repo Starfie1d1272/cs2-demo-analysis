@@ -77,9 +77,8 @@ if (kind === 'sdk') {
     assert.equal(report.provenance.archiveSha256, hash);
     const linkage = process.platform === 'darwin' ? run('otool', ['-L', installed]) :
       process.platform === 'linux' ? run('ldd', [installed]) :
-        process.env.DAK_DUMPBIN ? run(process.env.DAK_DUMPBIN, ['/DEPENDENTS', installed]).split('\n')
-          .map(line => line.trim()).filter(line => /\.dll$/i.test(line)).join('\n') :
-          run('objdump', ['-p', installed]).split('\n').filter(line => line.includes('DLL Name:')).join('\n');
+        run(process.env.DAK_OBJDUMP || 'objdump', ['-p', installed]).split('\n')
+          .map(line => line.trim()).filter(line => line.includes('DLL Name:')).join('\n');
     if (process.platform === 'win32') assert.doesNotMatch(linkage, /vcruntime|msvcp\d/i);
     assert.ok(linkage.trim());
     writeFileSync(join(out, 'runtime-libraries.txt'), linkage.replaceAll(installed, exe).replace(/ \(0x[\da-f]+\)/gi, '').trim() + '\n');
