@@ -15,7 +15,10 @@ a model exists. Loaded means a typed read succeeded, not that cross-stream or
 domain validation succeeded. Failed streams retain precise read/decode status;
 unloaded indicates not requested; a legitimate loaded empty event array is not
 missing. Full capability quality may be available, partial or missing with
-actual coverage/reason. Warnings and capability differences do not alone
+actual coverage/reason. When the result is combat-only, all noncombat
+capabilities are unavailable to consumers even if their source streams loaded.
+A forward 3.x minor beyond 3.2 is explicitly warned and evaluated only for
+known combat facts; no full projection is produced. Warnings and capability differences do not alone
 establish official upload eligibility.
 
 `cs2dak-analysis/1` includes `cs2dak-combat-facts/1` and
@@ -51,7 +54,7 @@ key, canonical item identity, alias source and HE/fire mechanism. Unknown
 aliases and absent observations have explicit quality diagnostics.
 
 Stable error families: source IO/limits/schema (`INPUT_UNAVAILABLE`,
-`INPUT_LIMIT`, `UNSUPPORTED_SCHEMA`, `STREAM_MISSING`, `STREAM_READ`,
+`INPUT_LIMIT`, `UNSUPPORTED_SCHEMA`, `FORWARD_MINOR`, `STREAM_MISSING`, `STREAM_READ`,
 `STREAM_DECODE`, `STREAM_VALIDATION`, `STREAM_INVALID`); combat identity,
 round/score and reference validation; domain economy, objectives, clutches,
 item aliases and player-stats coverage; compatibility placeholder
@@ -60,7 +63,8 @@ stable code, severity, path, available source references, affected
 capability keys and next action. Failed reader-level observations do not
 invent row references.
 
-Stats consumes only a trusted in-memory full result with verified required
+Stats consumes only an opaque Rust AnalysisSession created by analysis,
+with a read-only result view, and only a trusted in-memory full result with verified required
 capabilities and an explicit unique identity mapping. Map/team/player keys
 are not inferred from a filename or nickname. Caller-supplied JSON is accepted
 only as a bounded identity mapping, never as replacement analyzed facts.

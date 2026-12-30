@@ -35,11 +35,11 @@ facts and never promotes to formal complete statistics. Full reads eleven
 streams once, returns `ok` for validated complete facts, or preserves trusted
 combat only as `partial` when a noncombat prerequisite fails. Untrusted combat
 returns `blocked`. The Stats command accepts an explicit bounded identity
-mapping and only projects a trusted full Rust result; it does not accept
+mapping and only projects through an opaque trusted Rust AnalysisSession; it does not accept
 caller-authored analysis JSON.
 
 The native CLI emits one JSON value on stdout. Exit 0 means successfully
-evaluated requested operation (including combat partial by design); 2
+evaluated requested operation (including combat partial by design and inspection warnings); 2
 indicates invalid/unreadable input or arguments; 3 means requested full facts
 or Stats eligibility is incomplete; 6 indicates output failure.
 

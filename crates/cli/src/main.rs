@@ -4,7 +4,6 @@ use cs2_demo_analysis::{
     input::Request,
     parse_stats_identity, reader,
     stats::{StatsError, StatsErrorCode},
-    to_stats,
 };
 use serde::Serialize;
 use serde_json::json;
@@ -57,7 +56,7 @@ fn main() -> ExitCode {
         ["inspect", path, "--json"] => match read(path) {
             Ok(bytes) => {
                 let result = reader::inspect_zip(&bytes);
-                let code = u8::from(!result.issues.is_empty()) * 2;
+                let code = if result.issues.iter().any(|i| i.severity == cs2_demo_analysis::quality::Severity::Error) {2} else {0};
                 emit(&result, code)
             }
             Err(_) => emit(
@@ -95,14 +94,17 @@ fn main() -> ExitCode {
                 Ok(value) => value,
                 Err(error) => return emit(&StatsResponse::from(Err(error)), 2),
             };
-            let result = match read(path) {
-                Ok(bytes) => reader::analyze_zip(&bytes, Request::Full),
-                Err(_) => reader::unavailable(Request::Full),
+            let session = match read(path) {
+                Ok(bytes) => reader::analyze_session(&bytes, Request::Full),
+                Err(_) => return emit(&StatsResponse::from(Err(StatsError {
+                    code: StatsErrorCode::UntrustedFullFacts,
+                    path: "quality".into(),
+                })), 2),
             };
-            let projected = to_stats(&result, &identity);
+            let projected = session.to_stats(&identity);
             let code = if projected.is_ok() {
                 0
-            } else if matches!(result, AnalysisResult::Blocked { .. })
+            } else if matches!(session.result(), AnalysisResult::Blocked { .. })
                 || projected
                     .as_ref()
                     .is_err_and(|e| e.code == StatsErrorCode::InvalidIdentity)

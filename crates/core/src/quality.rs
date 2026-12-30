@@ -36,6 +36,7 @@ impl SourceRef {
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum IssueCode {
     UnsupportedSchema,
+    ForwardMinor,
     InvalidSourceHash,
     TickrateInvalid,
     PlayerIdentityUntrusted,
@@ -192,18 +193,28 @@ fn valid_player(id: &str) -> bool {
     id.len() == 17 && id.bytes().all(|b| b.is_ascii_digit()) && !id.bytes().all(|b| b == b'0')
 }
 
+pub(crate) fn forward_minor_issue(path: &str) -> Issue {
+    Issue {
+        code: IssueCode::ForwardMinor,
+        severity: Severity::Warning,
+        path: path.into(),
+        refs: vec![],
+        capabilities: vec![CapabilityKey::Stats],
+        next_action: "Only known combat fields can be evaluated; use a supported format minor for full facts.",
+    }
+}
+
 pub fn validate_combat(input: &CombatInput) -> Vec<Issue> {
     let mut issues = Vec::new();
+    let minor = input.source.schema_version.strip_prefix("cs2-demo-format/3.")
+        .filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+        .and_then(|s| s.parse::<u32>().ok());
+    if minor.is_some_and(|m| m > 2) {
+        issues.push(forward_minor_issue("source.schemaVersion"));
+    }
     let mut push = |code, path, refs| issues.push(Issue::error(code, path, refs));
-    if !matches!(
-        input.source.schema_version.as_str(),
-        "cs2-demo-format/3.0" | "cs2-demo-format/3.1" | "cs2-demo-format/3.2"
-    ) {
-        push(
-            IssueCode::UnsupportedSchema,
-            "source.schemaVersion".into(),
-            vec![],
-        );
+    if minor.is_none() {
+        push(IssueCode::UnsupportedSchema, "source.schemaVersion".into(), vec![]);
     }
     for (key, hash) in [
         ("source.archiveSha256", &input.source.archive_sha256),

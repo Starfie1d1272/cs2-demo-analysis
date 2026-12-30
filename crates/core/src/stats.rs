@@ -274,7 +274,7 @@ fn verify_identity(facts: &FullFacts, identity: &StatsIdentity) -> Result<Vec<St
     Ok(out)
 }
 
-/// Called by the integrated public `to_stats` only after matching a verified
+/// Called by the opaque analysis session only after matching a verified
 /// full `AnalysisResult::Ok`. Never construct official Stats from partial rows.
 pub(crate) fn derive_stats(
     report: &Report,

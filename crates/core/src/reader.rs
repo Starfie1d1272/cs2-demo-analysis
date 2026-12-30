@@ -118,7 +118,10 @@ fn blocked(
     provenance: Option<SourceProvenance>,
     streams: Vec<StreamObservation>,
     issue: Issue,
+    forward_minor: bool,
 ) -> AnalysisResult {
+    let mut issues = vec![issue];
+    if forward_minor { issues.push(forward_minor_issue("source.schemaVersion")); }
     AnalysisResult::Blocked {
         report: Report {
             result_schema: RESULT_SCHEMA,
@@ -128,7 +131,7 @@ fn blocked(
             provenance,
             streams,
             quality: empty_quality(),
-            issues: vec![issue],
+            issues,
         },
     }
 }
@@ -139,6 +142,7 @@ pub fn unavailable(request: Request) -> AnalysisResult {
         None,
         vec![],
         Issue::error(IssueCode::InputUnavailable, "archive", vec![]),
+        false,
     )
 }
 
@@ -163,6 +167,10 @@ fn economy(v: wire::EconomyType) -> Economy {
         wire::EconomyType::Full => Economy::Full,
     }
 }
+fn checked_tickrate(v: i64, path: &str) -> Result<u32, Issue> {
+    u32::try_from(v).ok().filter(|n| *n > 0).ok_or_else(|| Issue::error(IssueCode::TickrateInvalid,path,vec![]))
+}
+
 fn number<T: TryFrom<i64>>(v: i64, path: &str) -> Result<T, Issue> {
     if v > MAX_SAFE_INTEGER as i64 {
         return Err(Issue::error(IssueCode::StreamInvalid, path, vec![]));
@@ -178,7 +186,7 @@ pub fn combat_input(
     let m = &rows.match_row;
     let match_row = MatchObservation {
         map_name: m.map_name.clone(),
-        tick_rate_hz: number(m.tickrate, "match.tickrate")?,
+        tick_rate_hz: checked_tickrate(m.tickrate, "match.tickrate")?,
         team_a_name: m.team_a.name.clone(),
         team_b_name: m.team_b.name.clone(),
         team_a_score: number(m.team_a.score, "match.teamA.score")?,
@@ -246,6 +254,12 @@ pub fn analyze_zip(bytes: &[u8], request: Request) -> AnalysisResult {
     analyze_zip_with_rules(bytes, request, None)
 }
 
+/// Analyze once into an opaque trusted session for identity rebinding.
+/// The session owns the result value, not ZIP bytes or a reader.
+pub fn analyze_session(bytes: &[u8], request: Request) -> crate::AnalysisSession {
+    crate::AnalysisSession { result: analyze_zip(bytes, request) }
+}
+
 /// Callers may explicitly provide a versioned rules snapshot instead of the
 /// embedded default. Combat never evaluates rules or reads noncombat streams.
 pub fn analyze_zip_with_rules(
@@ -255,19 +269,23 @@ pub fn analyze_zip_with_rules(
 ) -> AnalysisResult {
     let mut package = match wire::DemoPackage::from_bytes(bytes, wire::ReadLimits::default()) {
         Ok(p) => p,
-        Err(e) => return blocked(request, None, vec![], wire_issue(&e)),
+        Err(e) => return blocked(request, None, vec![], wire_issue(&e), false),
     };
     let source = provenance(package.manifest(), archive_hash(bytes));
+    let forward_minor = package.is_forward_minor();
+    if let Err(issue) = checked_tickrate(package.manifest().tickrate,"manifest.tickrate") {
+        return blocked(request,Some(source),streams(&package),issue,forward_minor);
+    }
     let rows = match package.read_combat() {
         Ok(v) => v,
-        Err(e) => return blocked(request, Some(source), streams(&package), wire_issue(&e)),
+        Err(e) => return blocked(request, Some(source), streams(&package), wire_issue(&e), forward_minor),
     };
     if let Err(e) = rows.validate(package.manifest()) {
-        return blocked(request, Some(source), streams(&package), wire_issue(&e));
+        return blocked(request, Some(source), streams(&package), wire_issue(&e), forward_minor);
     }
     let input = match combat_input(source.clone(), &rows) {
         Ok(i) => i,
-        Err(issue) => return blocked(request, Some(source), streams(&package), issue),
+        Err(issue) => return blocked(request, Some(source), streams(&package), issue, forward_minor),
     };
     let (mut report, combat) = match analyze_combat(&input, request) {
         AnalysisResult::Partial { report, combat } => (report, combat),
@@ -278,7 +296,7 @@ pub fn analyze_zip_with_rules(
         AnalysisResult::Ok { .. } => unreachable!("combat never creates a full result"),
     };
     report.streams = streams(&package);
-    if request == Request::Combat {
+    if request == Request::Combat || forward_minor {
         return AnalysisResult::Partial { report, combat };
     }
     // The pure combat entrypoint deliberately reports that full was not
@@ -397,15 +415,14 @@ pub fn analyze_zip_with_rules(
             facts: Box::new(facts),
         },
         None => {
-            if let Some(stats) = report
-                .quality
-                .capabilities
-                .iter_mut()
-                .find(|c| c.key == CapabilityKey::Stats)
-            {
-                stats.state = CapabilityState::Missing;
-                stats.reason = "full_facts_unavailable";
-                stats.samples = 0;
+            // Only combat is returned in the partial union. Observed stream
+            // coverage does not make withheld full-domain facts consumable.
+            for cap in &mut report.quality.capabilities {
+                if cap.key != CapabilityKey::Combat {
+                    cap.state = CapabilityState::Missing;
+                    cap.reason = "full_facts_unavailable";
+                    cap.samples = 0;
+                }
             }
             AnalysisResult::Partial { report, combat }
         }
@@ -437,7 +454,7 @@ pub struct Inspection {
     pub result_schema: &'static str,
     pub provenance: Option<SourceProvenance>,
     pub map_name: Option<String>,
-    pub tickrate: Option<i64>,
+    pub tickrate: Option<u32>,
     pub streams: Vec<StreamObservation>,
     pub issues: Vec<Issue>,
 }
@@ -445,13 +462,23 @@ pub struct Inspection {
 /// Inspect only the manifest/directory. "Unloaded" never implies validated rows.
 pub fn inspect_zip(bytes: &[u8]) -> Inspection {
     match wire::DemoPackage::from_bytes(bytes, wire::ReadLimits::default()) {
-        Ok(p) => Inspection {
-            result_schema: "cs2dak-inspect/1",
-            provenance: Some(provenance(p.manifest(), archive_hash(bytes))),
-            map_name: Some(p.manifest().map_name.clone()),
-            tickrate: Some(p.manifest().tickrate),
-            streams: streams(&p),
-            issues: vec![],
+        Ok(p) => {
+            let mut issues = Vec::new();
+            let tickrate = match checked_tickrate(p.manifest().tickrate, "manifest.tickrate") {
+                Ok(n) => Some(n),
+                Err(issue) => { issues.push(issue); None }
+            };
+            if p.is_forward_minor() {
+                issues.push(forward_minor_issue("manifest.schemaVersion"));
+            }
+            Inspection {
+                result_schema: "cs2dak-inspect/1",
+                provenance: Some(provenance(p.manifest(), archive_hash(bytes))),
+                map_name: Some(p.manifest().map_name.clone()),
+                tickrate,
+                streams: streams(&p),
+                issues,
+            }
         },
         Err(e) => Inspection {
             result_schema: "cs2dak-inspect/1",

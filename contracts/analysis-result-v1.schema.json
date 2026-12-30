@@ -410,6 +410,7 @@
         "code": {
           "enum": [
             "UNSUPPORTED_SCHEMA",
+            "FORWARD_MINOR",
             "INVALID_SOURCE_HASH",
             "TICKRATE_INVALID",
             "PLAYER_IDENTITY_UNTRUSTED",

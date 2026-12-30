@@ -114,19 +114,42 @@ pub fn parse_stats_identity(bytes: &[u8]) -> Result<stats::StatsIdentity, stats:
         .map_err(|_| StatsError::new(StatsErrorCode::InvalidIdentity, "identity"))
 }
 
-/// Re-project a trusted full result with new caller-owned entity keys. Never
-/// accepts serialized facts, re-reads ZIPs, or promotes a partial analysis.
+/// Owns only a trusted analyzed value, never the source ZIP or reader.
+/// Sessions are created by analysis, not from caller-authored result values.
+/// The immutable view can be serialized or cloned for display.
+///
+/// An externally constructed or edited result cannot create a session:
+/// ```compile_fail
+/// use cs2_demo_analysis::{AnalysisResult, AnalysisSession};
+/// fn forge(result: AnalysisResult) -> AnalysisSession {
+///     AnalysisSession { result }
+/// }
+/// ```
 #[cfg(feature = "reader")]
-pub fn to_stats(
-    result: &AnalysisResult,
-    identity: &stats::StatsIdentity,
-) -> Result<stats::StatsProjection, stats::StatsError> {
-    match result {
-        AnalysisResult::Ok { report, facts } => stats::derive_stats(report, facts, identity),
-        _ => Err(stats::StatsError::new(
-            stats::StatsErrorCode::UntrustedFullFacts,
-            "quality",
-        )),
+pub struct AnalysisSession {
+    result: AnalysisResult,
+}
+
+#[cfg(feature = "reader")]
+impl AnalysisSession {
+    /// Read-only analysis result view, with no mutable access to trusted facts.
+    pub fn result(&self) -> &AnalysisResult {
+        &self.result
+    }
+
+    /// Re-project with new caller-owned entity keys. Never accepts serialized
+    /// facts, re-reads ZIPs, or promotes a partial analysis.
+    pub fn to_stats(
+        &self,
+        identity: &stats::StatsIdentity,
+    ) -> Result<stats::StatsProjection, stats::StatsError> {
+        match &self.result {
+            AnalysisResult::Ok { report, facts } => stats::derive_stats(report, facts, identity),
+            _ => Err(stats::StatsError::new(
+                stats::StatsErrorCode::UntrustedFullFacts,
+                "quality",
+            )),
+        }
     }
 }
 
