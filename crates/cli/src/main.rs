@@ -56,7 +56,15 @@ fn main() -> ExitCode {
         ["inspect", path, "--json"] => match read(path) {
             Ok(bytes) => {
                 let result = reader::inspect_zip(&bytes);
-                let code = if result.issues.iter().any(|i| i.severity == cs2_demo_analysis::quality::Severity::Error) {2} else {0};
+                let code = if result
+                    .issues
+                    .iter()
+                    .any(|i| i.severity == cs2_demo_analysis::quality::Severity::Error)
+                {
+                    2
+                } else {
+                    0
+                };
                 emit(&result, code)
             }
             Err(_) => emit(
@@ -96,10 +104,15 @@ fn main() -> ExitCode {
             };
             let session = match read(path) {
                 Ok(bytes) => reader::analyze_session(&bytes, Request::Full),
-                Err(_) => return emit(&StatsResponse::from(Err(StatsError {
-                    code: StatsErrorCode::UntrustedFullFacts,
-                    path: "quality".into(),
-                })), 2),
+                Err(_) => {
+                    return emit(
+                        &StatsResponse::from(Err(StatsError {
+                            code: StatsErrorCode::UntrustedFullFacts,
+                            path: "quality".into(),
+                        })),
+                        2,
+                    );
+                }
             };
             let projected = session.to_stats(&identity);
             let code = if projected.is_ok() {

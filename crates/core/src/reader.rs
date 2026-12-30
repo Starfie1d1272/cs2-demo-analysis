@@ -121,7 +121,9 @@ fn blocked(
     forward_minor: bool,
 ) -> AnalysisResult {
     let mut issues = vec![issue];
-    if forward_minor { issues.push(forward_minor_issue("source.schemaVersion")); }
+    if forward_minor {
+        issues.push(forward_minor_issue("source.schemaVersion"));
+    }
     AnalysisResult::Blocked {
         report: Report {
             result_schema: RESULT_SCHEMA,
@@ -168,7 +170,10 @@ fn economy(v: wire::EconomyType) -> Economy {
     }
 }
 fn checked_tickrate(v: i64, path: &str) -> Result<u32, Issue> {
-    u32::try_from(v).ok().filter(|n| *n > 0).ok_or_else(|| Issue::error(IssueCode::TickrateInvalid,path,vec![]))
+    u32::try_from(v)
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| Issue::error(IssueCode::TickrateInvalid, path, vec![]))
 }
 
 fn number<T: TryFrom<i64>>(v: i64, path: &str) -> Result<T, Issue> {
@@ -257,7 +262,9 @@ pub fn analyze_zip(bytes: &[u8], request: Request) -> AnalysisResult {
 /// Analyze once into an opaque trusted session for identity rebinding.
 /// The session owns the result value, not ZIP bytes or a reader.
 pub fn analyze_session(bytes: &[u8], request: Request) -> crate::AnalysisSession {
-    crate::AnalysisSession { result: analyze_zip(bytes, request) }
+    crate::AnalysisSession {
+        result: analyze_zip(bytes, request),
+    }
 }
 
 /// Callers may explicitly provide a versioned rules snapshot instead of the
@@ -273,19 +280,47 @@ pub fn analyze_zip_with_rules(
     };
     let source = provenance(package.manifest(), archive_hash(bytes));
     let forward_minor = package.is_forward_minor();
-    if let Err(issue) = checked_tickrate(package.manifest().tickrate,"manifest.tickrate") {
-        return blocked(request,Some(source),streams(&package),issue,forward_minor);
+    if let Err(issue) = checked_tickrate(package.manifest().tickrate, "manifest.tickrate") {
+        return blocked(
+            request,
+            Some(source),
+            streams(&package),
+            issue,
+            forward_minor,
+        );
     }
     let rows = match package.read_combat() {
         Ok(v) => v,
-        Err(e) => return blocked(request, Some(source), streams(&package), wire_issue(&e), forward_minor),
+        Err(e) => {
+            return blocked(
+                request,
+                Some(source),
+                streams(&package),
+                wire_issue(&e),
+                forward_minor,
+            );
+        }
     };
     if let Err(e) = rows.validate(package.manifest()) {
-        return blocked(request, Some(source), streams(&package), wire_issue(&e), forward_minor);
+        return blocked(
+            request,
+            Some(source),
+            streams(&package),
+            wire_issue(&e),
+            forward_minor,
+        );
     }
     let input = match combat_input(source.clone(), &rows) {
         Ok(i) => i,
-        Err(issue) => return blocked(request, Some(source), streams(&package), issue, forward_minor),
+        Err(issue) => {
+            return blocked(
+                request,
+                Some(source),
+                streams(&package),
+                issue,
+                forward_minor,
+            );
+        }
     };
     let (mut report, combat) = match analyze_combat(&input, request) {
         AnalysisResult::Partial { report, combat } => (report, combat),
@@ -466,7 +501,10 @@ pub fn inspect_zip(bytes: &[u8]) -> Inspection {
             let mut issues = Vec::new();
             let tickrate = match checked_tickrate(p.manifest().tickrate, "manifest.tickrate") {
                 Ok(n) => Some(n),
-                Err(issue) => { issues.push(issue); None }
+                Err(issue) => {
+                    issues.push(issue);
+                    None
+                }
             };
             if p.is_forward_minor() {
                 issues.push(forward_minor_issue("manifest.schemaVersion"));
@@ -479,7 +517,7 @@ pub fn inspect_zip(bytes: &[u8]) -> Inspection {
                 streams: streams(&p),
                 issues,
             }
-        },
+        }
         Err(e) => Inspection {
             result_schema: "cs2dak-inspect/1",
             provenance: None,

@@ -36,7 +36,8 @@ impl AnalysisHandle {
     }
 
     pub fn result_json(&self) -> Result<String, JsValue> {
-        serde_json::to_string(self.session.result()).map_err(|_| JsValue::from_str("INTERNAL_ERROR"))
+        serde_json::to_string(self.session.result())
+            .map_err(|_| JsValue::from_str("INTERNAL_ERROR"))
     }
 }
 

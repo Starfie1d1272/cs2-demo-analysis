@@ -206,7 +206,10 @@ pub(crate) fn forward_minor_issue(path: &str) -> Issue {
 
 pub fn validate_combat(input: &CombatInput) -> Vec<Issue> {
     let mut issues = Vec::new();
-    let minor = input.source.schema_version.strip_prefix("cs2-demo-format/3.")
+    let minor = input
+        .source
+        .schema_version
+        .strip_prefix("cs2-demo-format/3.")
         .filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
         .and_then(|s| s.parse::<u32>().ok());
     if minor.is_some_and(|m| m > 2) {
@@ -214,7 +217,11 @@ pub fn validate_combat(input: &CombatInput) -> Vec<Issue> {
     }
     let mut push = |code, path, refs| issues.push(Issue::error(code, path, refs));
     if minor.is_none() {
-        push(IssueCode::UnsupportedSchema, "source.schemaVersion".into(), vec![]);
+        push(
+            IssueCode::UnsupportedSchema,
+            "source.schemaVersion".into(),
+            vec![],
+        );
     }
     for (key, hash) in [
         ("source.archiveSha256", &input.source.archive_sha256),
