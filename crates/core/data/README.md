@@ -3,7 +3,10 @@
 `rules-snapshot.json` is generated, not a second maintained catalog. It records
 Toolkit Game Data 1.0.1 candidate at `4e83319ae1ef1196e3d1695c09ca73a2cd34c73a`,
 revision `2026-11-23-build-26879581`, source file SHA-256 digests and the upstream
-snapshot content digest. Regenerate or verify from the exact Git object:
+snapshot content digest. The snapshot uses factual rule data from
+[Toolkit Game Data](https://github.com/Starfie1d1272/cs2-toolkit); Toolkit code
+is licensed under MIT OR Apache-2.0, and no Valve game assets are bundled.
+Regenerate or verify from the exact Git object:
 
 ```sh
 node scripts/build-rules-snapshot.mjs --toolkit-repo ~/Dev/cs2-toolkit --check

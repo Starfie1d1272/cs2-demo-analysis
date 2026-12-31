@@ -1,8 +1,8 @@
 # CS2 Demo Analysis
 
 Rust single-map analysis core, native `dak` CLI and thin WASM SDK.
-Implementation follows SPEC-021. This private development repository has not
-published a package or installer.
+**Status: In development.** Build the CLI from source or try the native and
+WASM CI candidates. No stable package or installer has been published.
 
 - `crates/core`: deterministic combat and full facts, quality, rules snapshot
   and Toolkit Stats sufficient-fact projection.

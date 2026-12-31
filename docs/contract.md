@@ -1,6 +1,6 @@
 # Single-map analysis contract
 
-Design authority: [SPEC-021 §4](https://github.com/Starfie1d1272/spec/blob/0b015af04c6b894aa4672c2189efe8d5d0c00b33/specs/SPEC-021-dak-single-map-facts-and-uploader.md).
+Design authority: SPEC-021 §4.
 The core consumes validated typed CS2DF observations. The official Rust reader
 owns ZIP/wire decoding; the domain owns facts and projection. The core does not
 own filesystem paths, website identity lookup, credentials, or network services.

@@ -16,11 +16,11 @@ release artifact. Neither workflow publishes anything.
 
 For local reproduction, use the committed Cargo and pnpm lockfiles, Rust 1.101.0, Node 22+ and wasm-bindgen-cli 0.2.130. The workflow files contain the exact commands and public fixture revision. Artifacts expire after seven days. Checksums and sizes cover the artifact actually built; they are not a guarantee of byte-identical rebuilds across hosts.
 
-[SPEC-021 §8](https://github.com/Starfie1d1272/spec/blob/62e3936dbbe8a39722f912fcc1cdc8cd2047fba3/specs/SPEC-021-dak-single-map-facts-and-uploader.md#8-可直接派发的实施顺序)
+SPEC-021 §8
 allows isolated Phase F/G Uploader work after Phase E passes actual
 out-of-checkout consumption and three-platform candidate acceptance. Use the
-exact reviewed private candidate. Public registry publication, source
-disclosure and formal signing decisions do not block isolated F/G work.
+exact reviewed development candidate. Registry publication and formal
+signing decisions do not block isolated F/G work.
 
 Candidate package checks do not replace the legacy `/3` and independent
 facts / Stats V1 comparison or same-machine performance, memory and size
